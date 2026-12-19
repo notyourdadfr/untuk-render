@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;background:#140f0a;overflow:hidden}
+#wrap{position:relative;width:720px;height:1280px}
+canvas{display:block}
+#title,#sub{display:none}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 44%,transparent 58%,rgba(30,16,6,.4) 100%)}
+#big{position:absolute;left:0;right:0;top:44px;text-align:center;font-family:DejaVu Sans,Arial,sans-serif;font-weight:900;font-size:58px;letter-spacing:2px;color:#fff;text-shadow:0 4px 0 rgba(20,14,8,.9),0 10px 30px rgba(0,0,0,.7)}
+#big .small{font-size:33px;letter-spacing:0;color:#ffb340}
+#big .votesub{font-size:30px;color:#ffb340;letter-spacing:1px;margin-top:6px}
+#labels{position:absolute;left:26px;bottom:240px;display:flex;flex-direction:column;gap:12px}
+#labels .pill{background:rgba(20,14,8,.78);border:2px solid #ffb340;color:#fff;font-family:DejaVu Sans,Arial,sans-serif;font-weight:900;font-size:27px;padding:8px 16px;border-radius:999px}
+#checks{position:absolute;left:0;right:0;top:360px;text-align:center;font-size:84px;font-weight:900;color:#7ee08a;text-shadow:0 3px 0 rgba(0,0,0,.8)}
+#checks span{margin:0 26px}
+#karaoke{position:absolute;left:36px;right:36px;bottom:64px;text-align:center;font-family:DejaVu Sans,Arial,sans-serif;font-weight:900;font-size:36px;line-height:1.25;color:#fff;text-shadow:0 3px 0 rgba(20,14,8,.95),0 6px 22px rgba(0,0,0,.8)}
+#karaoke .on{color:#ffb340}
+</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body><div id="wrap"><div id="vig"></div><div id="title"></div><div id="sub"></div>
+<div id="big"></div><div id="labels"></div><div id="checks"></div><div id="karaoke"></div></div>
+<script type="module" src="./scene.js"></script></body></html>

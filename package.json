@@ -1,0 +1,1 @@
+{"dependencies":{"puppeteer":"26.2.0","three":"0.187.0"},"description":"Render frame animasi 3D HTML/Three.js di GitHub Actions","name":"untuk-render","private":true,"scripts":{"render":"node scripts/render.mjs"},"type":"module"}
