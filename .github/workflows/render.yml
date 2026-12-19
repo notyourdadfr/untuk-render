@@ -1,0 +1,91 @@
+name: Render
+
+on:
+  workflow_dispatch:
+    inputs:
+      scene:
+        description: "Folder scene di scenes/"
+        required: true
+        default: "ucok-prototype-v3"
+        type: string
+      duration:
+        description: "Durasi render (detik)"
+        required: true
+        default: "12"
+        type: string
+      fps:
+        description: "Frame per detik"
+        required: true
+        default: "24"
+        type: string
+      workers:
+        description: "Worker paralel (runner gratis: 4 vCPU)"
+        required: true
+        default: "4"
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - "scenes/**"
+      - "scripts/**"
+      - "package.json"
+      - ".github/workflows/render.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: render-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      SCENE: ${{ inputs.scene || 'ucok-prototype-v3' }}
+      DURATION: ${{ inputs.duration || '12' }}
+      FPS: ${{ inputs.fps || '24' }}
+      WORKERS: ${{ inputs.workers || '4' }}
+      WIDTH: "720"
+      HEIGHT: "1280"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Cache node_modules + Chromium Puppeteer
+        uses: actions/cache@v4
+        with:
+          path: |
+            node_modules
+            ~/.cache/puppeteer
+          key: ${{ runner.os }}-node-${{ hashFiles('package.json') }}
+
+      - name: Install dependensi (three + puppeteer/Chromium)
+        run: npm install --no-audit --no-fund
+
+      - name: Install ffmpeg + font
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+
+      - name: Render frame
+        run: node scripts/render.mjs
+
+      - name: Encode MP4 + contact sheet
+        env:
+          OUT: ${{ env.SCENE }}.mp4
+        run: bash scripts/encode.sh
+
+      - name: Upload hasil render
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-${{ env.SCENE }}-${{ github.run_number }}
+          path: |
+            ${{ env.SCENE }}.mp4
+            contact.jpg
+          retention-days: 14
+          if-no-files-found: error
