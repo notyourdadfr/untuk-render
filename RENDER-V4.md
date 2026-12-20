@@ -39,3 +39,6 @@ Render V4 Studio - Golden QA runs short basic+advanced checks on relevant commit
 
 ## Known limits
 Prototype dashboard stores local jobs and serializes them; no multi-host orchestration, full renderer memory profiling, GPU benchmark, long narrative lip-sync or general mesh collision solver. Audio scenes max 360 seconds per shot; use shot segmentation. Input assets must be trusted local code. For production, test final 1080p/24–30fps timeline, verify motion visually and use separate output directories per segment.
+
+### Adaptive calibration
+`node scripts/calibrate-v4.mjs fresh-preview-dir another-fresh-preview-dir > measurements.json` extracts real render measurements (fresh frames only). Use these records in an input JSON with `job`, `measurements`, and `budget: {seconds, rawBytes}`, then `node scripts/adaptive-v4.mjs adaptive-input.json`. Unmeasured presets are never selected automatically. Calibrate on the same host/load and representative scene sections. The raw RGBA budget is an estimate, not exact compressed disk usage.
