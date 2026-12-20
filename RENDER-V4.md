@@ -1,7 +1,7 @@
 # Render Studio V4 — 4.0.0-beta.1
 Additive upgrade to V3.1. Node 22+, Three.js 0.187.0, Puppeteer 26.2.0 (lockfile), FFmpeg/FFprobe. No paid API; GPU is optional and must be a real verified hardware WebGL adapter. CPU uses SwiftShader.
 
-## Muse / local setup
+## Optional local setup (NOT needed by Muse for remote rendering)
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
 npx --no-install puppeteer browsers install chrome
@@ -35,10 +35,22 @@ node scripts/benchmark-v4.mjs baseline-dir candidate-dir > compare.json
 Comparison reports timing delta only if settings/runtime match; still requires same physical host/load. Changes to rendered frames are not automatically bad. Inspect contact sheets manually. Do not equate repeated hashes in this loop with dropped frames.
 
 ## GitHub Actions
-Render V4 Studio - Golden QA runs short basic+advanced checks on relevant commits. Manual preview accepts a committed scene and 0.5–3 seconds, bounded resolution/fps/timeout; artifacts retained 5 days. GitHub hosted CI is not a continuous free render farm. Longer productions run on Muse/owned compute; do not assume unlimited quotas. No cron.
+Render V4 Studio - Golden QA runs short basic+advanced checks on relevant commits. Manual preview accepts a committed scene and 0.5–3 seconds, bounded resolution/fps/timeout; artifacts retained 5 days. GitHub hosted CI is not a continuous free render farm. For actual shot rendering use the production workflow below. Do not assume unlimited quotas or run recurring unattended jobs. No cron.
 
 ## Known limits
 Prototype dashboard stores local jobs and serializes them; no multi-host orchestration, full renderer memory profiling, GPU benchmark, long narrative lip-sync or general mesh collision solver. Audio scenes max 360 seconds per shot; use shot segmentation. Input assets must be trusted local code. For production, test final 1080p/24–30fps timeline, verify motion visually and use separate output directories per segment.
 
 ### Adaptive calibration
 `node scripts/calibrate-v4.mjs fresh-preview-dir another-fresh-preview-dir > measurements.json` extracts real render measurements (fresh frames only). Use these records in an input JSON with `job`, `measurements`, and `budget: {seconds, rawBytes}`, then `node scripts/adaptive-v4.mjs adaptive-input.json`. Unmeasured presets are never selected automatically. Calibrate on the same host/load and representative scene sections. The raw RGBA budget is an estimate, not exact compressed disk usage.
+
+
+## Muse remote rendering — GitHub Actions is the renderer
+Muse only submits a render request and downloads the artifact. No browser, Node, Three.js, FFmpeg, local clone execution, or local render on Muse is needed. GitHub runner installs dependencies and performs all stages. Muse needs GitHub access authorized to dispatch workflows (Actions write), and read access for artifacts. No credentials should be pasted in chat. For a committed scene, run through the GitHub CLI if available in Muse's approved environment:
+```sh
+gh workflow run render-production.yml --repo notyourdadfr/untuk-render --ref main -f job_id=golden-test-001 -f scene=golden-workshop -f duration=5 -f resolution=720x1280 -f fps=24 -f fx=advanced -f profile=workshop -f camera=director -f audio=scene -f strict=true
+gh run list --repo notyourdadfr/untuk-render --workflow render-production.yml --limit 5
+# Identify the run matching your unique job label; use its real ID.
+gh run watch RUN_ID --repo notyourdadfr/untuk-render --exit-status
+gh run download RUN_ID --repo notyourdadfr/untuk-render -n render-production-RUN_ID
+```
+Or use Actions > Render V4 - GitHub Production > Run workflow. For legacy Bobber scenes, commit the owned scene and required assets under scenes/<name>/; choose camera=scene, profile=original, fx=basic, audio=none, strict=false unless those contracts are implemented. No upload to unrelated services. CPU-only; max 24fps, 720 frames, 900s render budget and 2.1GB raw frame estimate. Duration caps: 360x640 60s, 540x960 30s, 720x1280 20s, 1080x1920 10s; total frame cap still applies. Start+duration select a shot, not a continuous render farm. Longer videos require deliberate separate shots and assembly; automatic cross-run resume/assembly not implemented. Artifacts are published only after Guardian succeeds; separate failure evidence is uploaded where available. Check repository/account usage limits and spending settings; do not trigger beyond the included allowance. 

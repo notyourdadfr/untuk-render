@@ -14,6 +14,7 @@ export function parseConfig(e=process.env){
  const scene=e.SCENE??'render-v3-qa', start=Number(e.START??0), duration=Number(e.DURATION??1),fps=Number(e.FPS??12);
  const resolution=e.RESOLUTION??'360x640',quality=e.PROFILE??'original',capture=e.CAPTURE_MODE??'page',backend=e.BACKEND??'cpu';
  const hosted=e.PREVIEW_ONLY==='1'||e.GITHUB_ACTIONS==='true';
+ const production=hosted&&e.RENDER_HOSTED_PRODUCTION==='1';
  const [width,height]=resolution.split('x').map(Number);
  const count=Math.round(duration*fps), ss=Number(e.SUPERSAMPLE??1), shadow=e.SHADOWS!=='false', aa=e.ANTIALIAS!=='false';
  const maxSeconds=Number(e.MAX_SECONDS??(hosted?480:3600));
@@ -25,8 +26,9 @@ export function parseConfig(e=process.env){
  if(![1,1.5,2].includes(ss)||width*ss>4096||height*ss>4096)throw Error('Invalid supersample or internal surface >4096');
  if(capture==='canvas'&&ss!==1)throw Error('Use page mode for supersampling');
  if(!Number.isInteger(maxSeconds)||maxSeconds<10||maxSeconds>21600||!Number.isInteger(timeoutMs)||timeoutMs<1000||timeoutMs>180000)throw Error('Invalid timeouts');
- if(hosted&&(duration<.5||duration>3||fps>24||count>72||width>720||height>1280||ss!==1||backend!=='cpu'||maxSeconds>480||timeoutMs>45000))throw Error('Hosted CI: bounded QA only, not a general render farm');
- return {version:VERSION,scene,start,duration,fps,width,height,count,profile:quality,capture,backend,ss,shadow,aa,hosted,maxSeconds,timeoutMs};
+ if(hosted&&!production&&(duration<.5||duration>3||fps>24||count>72||width>720||height>1280||ss!==1||backend!=='cpu'||maxSeconds>480||timeoutMs>45000))throw Error('Hosted CI: bounded QA only, not a general render farm');
+ if(production){const caps={'360x640':60,'540x960':30,'720x1280':20,'1080x1920':10};if(!Object.hasOwn(caps,resolution)||duration<.5||duration>caps[resolution]||fps>24||count>720||ss!==1||backend!=='cpu'||maxSeconds>900||timeoutMs>45000||width*height*count*4>2.1e9)throw Error('Hosted production shot exceeds explicit CPU, time, frame or storage budget');}
+ return {version:VERSION,scene,start,duration,fps,width,height,count,profile:quality,capture,backend,ss,shadow,aa,hosted,maxSeconds,timeoutMs,...(production?{production:true}:{})};
 }
 export function atomic(file,data){
  const tmp=file+'.part-'+process.pid;

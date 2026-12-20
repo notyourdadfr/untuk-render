@@ -7,16 +7,16 @@ export const PRESETS=Object.freeze({
 });
 export const cameras=['scene','director','hero','macro','tracking','overview'];
 export const effects=['basic','advanced'];
-export function planJob(raw={},hosted=false){
+export function planJob(raw={},hosted=false,production=false){
  const preset=raw.preset??'preview';if(!Object.hasOwn(PRESETS,preset))throw Error('Unknown quality preset');
  const p=PRESETS[preset],scene=raw.scene??'golden-workshop',camera=raw.camera??'director',fx=raw.fx??p.fx;
  if(!cameras.includes(camera)||!effects.includes(fx))throw Error('Invalid camera/effect');
  const audio=raw.audio??'scene';if(!['none','scene'].includes(audio))throw Error('Invalid audio mode');
  if(raw.strict!==undefined&&typeof raw.strict!=='boolean')throw Error('strict must be boolean');
- const env={SCENE:scene,START:String(raw.start??0),DURATION:String(raw.duration??1),FPS:String(raw.fps??p.fps),RESOLUTION:raw.resolution??p.resolution,PROFILE:raw.profile??'workshop',SUPERSAMPLE:String(raw.ss??p.ss),BACKEND:raw.backend??'cpu',CAPTURE_MODE:'page',SHADOWS:raw.shadow===false?'false':'true',ANTIALIAS:'true',MAX_SECONDS:String(raw.maxSeconds??(hosted?480:3600)),FRAME_TIMEOUT_MS:String(raw.frameTimeout??(hosted?40000:90000)),PREVIEW_ONLY:hosted?'1':'0',GITHUB_ACTIONS:hosted?'true':'false'};
+ const env={RENDER_HOSTED_PRODUCTION:hosted&&production?'1':'0',SCENE:scene,START:String(raw.start??0),DURATION:String(raw.duration??1),FPS:String(raw.fps??p.fps),RESOLUTION:raw.resolution??p.resolution,PROFILE:raw.profile??'workshop',SUPERSAMPLE:String(raw.ss??p.ss),BACKEND:raw.backend??'cpu',CAPTURE_MODE:'page',SHADOWS:raw.shadow===false?'false':'true',ANTIALIAS:'true',MAX_SECONDS:String(raw.maxSeconds??(hosted?(production?900:480):3600)),FRAME_TIMEOUT_MS:String(raw.frameTimeout??(hosted?40000:90000)),PREVIEW_ONLY:hosted?'1':'0',GITHUB_ACTIONS:hosted?'true':'false'};
  const config=parseConfig(env);
  const crf=Number(raw.crf??p.crf);if(!Number.isInteger(crf)||crf<12||crf>28)throw Error('Invalid CRF');
- if(hosted&&fx==='advanced'&&config.width>540)throw Error('Hosted advanced preview max 540x960');
+ if(hosted&&!production&&fx==='advanced'&&config.width>540)throw Error('Hosted advanced preview max 540x960');
  const studio={version:'4.0.0-beta.1',preset,camera,fx,audio,strict:raw.strict??false,crf};
  return {env:{...env,V4_OPTIONS:JSON.stringify(studio),CRF:String(crf)},config,studio};
 }
