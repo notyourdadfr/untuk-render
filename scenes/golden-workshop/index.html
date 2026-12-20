@@ -1,0 +1,142 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Golden Workshop — V4 benchmark</title>
+<style>html,body{margin:0;background:#181d22;overflow:hidden}canvas{display:block}#hud{position:fixed;top:5%;left:7%;right:7%;font:700 clamp(12px,3.5vw,30px) system-ui;color:#fff;letter-spacing:.08em;text-shadow:0 2px 4px #111}#caption{position:fixed;bottom:8%;left:7%;right:7%;font:700 clamp(17px,5vw,56px) system-ui;color:#fff;text-align:center;text-shadow:0 2px 4px #111}</style>
+<script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script></head><body><div id="hud"></div><div id="caption"></div>
+<script type="module">
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {SSAOPass} from 'three/addons/postprocessing/SSAOPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {applyCamera} from '/__v4/camera-v4.mjs';
+const q=new URLSearchParams(location.search),w=+q.get('w')||360,h=+q.get('h')||640,rs=+q.get('rs')||1;
+const renderer=new THREE.WebGLRenderer({antialias:q.get('aa')!=='0'});renderer.setPixelRatio(rs);renderer.setSize(w,h);
+renderer.shadowMap.enabled=q.get('shadow')!=='0';renderer.shadowMap.type=THREE.PCFShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
+document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x354149);scene.fog=new THREE.Fog(0x354149,10,28);
+const camera=new THREE.PerspectiveCamera(43,w/h,.1,50);
+const hemi=new THREE.HemisphereLight(0xdde8ff,0x8a7964,.8);scene.add(hemi);
+const key=new THREE.DirectionalLight(0xffe5bf,2.5);key.position.set(3,6,4);key.castShadow=true;key.shadow.mapSize.set(512,512);Object.assign(key.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:.1,far:16});key.shadow.normalBias=.022;scene.add(key);
+const fill=new THREE.DirectionalLight(0xb9d7ee,.65);fill.position.set(-4,2,3);scene.add(fill);
+const rim=new THREE.DirectionalLight(0xffd3a0,1.2);rim.position.set(-2,4,-4);scene.add(rim);
+const practical=new THREE.PointLight(0xffba77,12,6,2);practical.position.set(1.2,2.6,-.7);scene.add(practical);
+const arc=new THREE.PointLight(0xb9e8ff,0,2,2);scene.add(arc);
+const M=(color,roughness=.65,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const floor=M(0x5f6260,.88),wall=M(0x93958e,.9),wood=M(0x674e38,.85),steel=M(0xa9b0b5,.26,.92),dark=M(0x242c30,.62,.4),rubber=M(0x1c2025,.95),red=M(0xad3c2f,.3,.25),cream=M(0xe4d4b9,.64),skin=M(0xb5805a,.83),shirt=M(0x51654c,.9),denim=M(0x303b4b,.88);
+function mesh(g,m,x=0,y=0,z=0,p=scene,shadow=true){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;p.add(o);return o}
+const box=(a,b,c,m,x,y,z,p=scene)=>mesh(new THREE.BoxGeometry(a,b,c),m,x,y,z,p);
+const sphere=(r,m,x,y,z,p=scene)=>mesh(new THREE.SphereGeometry(r,16,12),m,x,y,z,p);
+const V=a=>new THREE.Vector3(...a);
+function rod(a,b,r,m,p=scene){const A=V(a),B=V(b),o=mesh(new THREE.CylinderGeometry(r,r,A.distanceTo(B),10),m,0,0,0,p);o.position.copy(A.clone().lerp(B,.5));o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),B.sub(A).normalize());return o;}
+box(12,.12,12,floor,0,-.06,0);box(12,3.9,.18,wall,0,1.95,-3);box(.18,3.9,7,wall,-4.5,1.95,-.1);
+const corr=M(0x818883,.77,.24);
+for(let i=0;i<44;i++)box(.055,3.8,.035,corr,-4.3+i*.2,1.9,-2.87);
+box(2.35,1.55,.08,dark,2.55,2.45,-2.78);
+const sky=M(0x9cbed5,.75);sky.emissive.setHex(0x789ab1);sky.emissiveIntensity=.5;
+box(2.18,1.39,.045,sky,2.55,2.45,-2.71);
+for(let i=0;i<3;i++)box(.045,1.4,.05,dark,1.84+i*.71,2.45,-2.67);
+box(2.2,.045,.05,dark,2.55,2.45,-2.67);
+for(const x of [-2.95,-1.1])for(const z of [-2.46,-1.76])box(.10,.92,.1,dark,x,.46,z);
+box(2.1,.115,.85,wood,-2.02,.95,-2.12);box(2.1,.09,.7,wood,-2.02,.23,-2.12);
+box(.65,.3,.41,red,-2.7,1.15,-2.15);box(.48,.045,.043,steel,-2.7,1.32,-1.94);
+for(let i=0;i<7;i++){box(.055,.33,.035,steel,-2.75+i*.20,1.74,-2.72).rotation.z=(i%3-1)*.3;}
+for(let i=0;i<3;i++){box(.24,.35,.24,[cream,red,dark][i],-1.05+i*.28,1.18,-2.2);}
+box(.9,.13,.65,dark,1.7,.42,-2.5);box(.9,.13,.65,dark,1.7,.9,-2.5);
+for(let i=0;i<4;i++)box(.05,.95,.05,dark,1.28+(i%2)*.84,.47,-2.78+(i>1?.55:0));
+for(let i=0;i<4;i++)box(.14,.27,.14,cream,1.3+i*.22,1.1,-2.4);
+box(1.5,.04,.11,dark,1.2,2.75,-.7);box(.72,.045,.22,cream,1.2,2.72,-.7);
+const bike=new THREE.Group();scene.add(bike);
+const wheelGroups=[];
+for(const x of [-.8,.8]){
+ const g=new THREE.Group();g.position.set(x,.34,0);bike.add(g);wheelGroups.push(g);
+ mesh(new THREE.TorusGeometry(.275,.065,12,36),rubber,0,0,0,g);
+ mesh(new THREE.TorusGeometry(.235,.025,9,32),steel,0,0,0,g);
+ mesh(new THREE.CylinderGeometry(.063,.063,.18,16),dark,0,0,0,g).rotation.x=Math.PI/2;
+ for(let i=0;i<20;i++){const a=i/20*Math.PI*2;rod([0,0,(i%2-.5)*.09],[Math.cos(a)*.23,Math.sin(a)*.23,0],.004,steel,g);}
+}
+for(const s of [-1,1]){
+ rod([-.8,.34,.10*s],[-.3,.8,.12*s],.025,dark,bike);
+ rod([-.3,.8,.12*s],[.31,.88,.10*s],.04,dark,bike);
+ rod([-.8,.34,.10*s],[.02,.24,.12*s],.035,dark,bike);
+ rod([.31,.88,.10*s],[.02,.24,.12*s],.036,dark,bike);
+ rod([.41,1.02,.1*s],[.8,.34,.1*s],.025,steel,bike);
+ rod([.60,.72,.1*s],[.8,.34,.1*s],.035,dark,bike);
+ rod([-.62,.83,.14*s],[-.8,.34,.14*s],.021,steel,bike);
+}
+box(.36,.30,.28,dark,.02,.48,0,bike);
+for(let i=0;i<9;i++)box(.31,.016,.33,steel,.09,.48+i*.035,0,bike);
+box(.34,.10,.32,dark,.09,.80,0,bike);
+const tank=sphere(.30,red,.03,.95,0,bike);tank.scale.set(1.25,.5,.62);
+box(.56,.07,.28,rubber,-.45,.97,0,bike);box(.22,.08,.28,red,-.79,.91,0,bike);
+box(.12,.20,.32,cream,.48,1.03,0,bike);
+rod([.41,1.10,-.4],[.41,1.10,.4],.018,steel,bike);
+for(const s of [-1,1])rod([.41,1.10,.28*s],[.41,1.10,.42*s],.031,rubber,bike);
+rod([.2,.5,.17],[-.65,.59,.2],.035,steel,bike);rod([-.49,.61,.20],[-.9,.65,.20],.05,steel,bike);
+rod([-.1,.24,.14],[-.25,.015,.37],.017,steel,bike);
+// Standing mechanic: explicit two-link IK, fixed hand contact to tool, feet verified.
+const mechanic=new THREE.Group();scene.add(mechanic);
+const hips=sphere(.19,denim,0,.96,0,mechanic);hips.scale.set(.88,.7,1.05);
+const torso=sphere(.25,shirt,0,1.23,0,mechanic);torso.scale.set(.72,1.16,1.04);
+const head=sphere(.15,skin,0,1.65,0,mechanic);head.scale.set(.93,1.07,1);
+const cap=sphere(.155,dark,0,1.72,0,mechanic);cap.scale.set(1,.55,1);box(.12,.035,.17,dark,-.12,1.70,0,mechanic);
+const mask=box(.09,.18,.19,dark,-.15,1.63,0,mechanic);
+const eye=box(.02,.06,.13,steel,-.202,1.66,0,mechanic);eye.material=M(0x263b48,.2,.3);
+const upper=[],lower=[],hands=[],shoes=[],legs=[];
+function limb(r,m){return mesh(new THREE.CylinderGeometry(r,r,1,12),m,0,0,0,mechanic);}
+for(let i=0;i<2;i++){upper.push(limb(.065,shirt));lower.push(limb(.048,skin));hands.push(sphere(.056,skin,0,0,0,mechanic));legs.push([limb(.088,denim),limb(.065,denim)]);shoes.push(box(.24,.11,.14,rubber,0,.055,0,mechanic));}
+function link(obj,a,b){let d=b.clone().sub(a);obj.position.copy(a.clone().lerp(b,.5));obj.scale.y=d.length();obj.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());}
+function ik(a,b,l1,l2,pole){const dir=b.clone().sub(a),d=dir.length();if(d<.001||d>l1+l2+.0001||d<Math.abs(l1-l2))throw Error('Unreachable IK target');dir.normalize();const along=(l1*l1-l2*l2+d*d)/(2*d);const pp=pole.clone().addScaledVector(dir,-pole.dot(dir)).normalize();return a.clone().addScaledVector(dir,along).addScaledVector(pp,Math.sqrt(Math.max(0,l1*l1-along*along)));}
+const tool=new THREE.Group();scene.add(tool);rod([-.12,0,0],[.12,0,0],.023,steel,tool);mesh(new THREE.TorusGeometry(.046,.012,8,14),steel,-.13,0,0,tool);
+const sparks=new THREE.Group();scene.add(sparks);const sparkMat=new THREE.MeshBasicMaterial({color:0xffc26a});
+for(let i=0;i<20;i++)mesh(new THREE.SphereGeometry(.013,6,4),sparkMat,0,0,0,sparks,false);
+const flash=mesh(new THREE.SphereGeometry(.036,10,8),new THREE.MeshBasicMaterial({color:0xc7efff}),0,0,0,scene,false);
+// deterministic three-point camera timeline (cuts allowed between named shots).
+const S=(id,start,end,a,b,target,fov)=>({id,start,end,position:a,endPosition:b,target,endTarget:target,fov});
+const director=[S('garage',0,4,[3.4,2.05,5.5],[2.8,1.9,5.0],[.15,.92,-.25],44),S('hero',4,8,[2.0,1.55,4.5],[.8,1.4,4.3],[.17,.76,0],39),S('macro',8,12,[1.5,1.24,2.7],[1.2,1.07,2.6],[.43,.9,.13],35),S('weld',12,16,[2.9,1.75,3.7],[2.6,1.56,3.4],[.47,1.03,.05],42),S('night',16,20,[3.5,2.0,5.3],[2.8,1.75,4.9],[.25,.85,0],43)];
+const staticShots={hero:S('hero',0,20,[2,1.5,4.8],[.9,1.5,4.4],[.15,.8,0],40),macro:S('macro',0,20,[1.4,1.15,2.8],[1,1.1,2.6],[.43,.9,.13],35),tracking:S('tracking',0,20,[3.4,1.7,4.8],[-1.9,1.7,4.8],[.15,.85,0],42),overview:S('overview',0,20,[4,3.3,7],[3.6,2.8,6.6],[0,.8,-.5],44)};
+let composer=null,probe=null;
+function configureEffects({profile}){if(composer)return {ao:true,bloom:true,environment:true};
+ renderer.toneMappingExposure*=.83;const pmrem=new THREE.PMREMGenerator(renderer),room=new RoomEnvironment();scene.environment=pmrem.fromScene(room,.045).texture;scene.environmentIntensity=profile==='night'?.18:.32;room.dispose();pmrem.dispose();
+ composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));let seed=71;const old=Math.random;
+ try{Math.random=()=>((seed=seed*16807%2147483647)/2147483647);const ao=new SSAOPass(scene,camera,w,h,12);ao.kernelRadius=3;ao.minDistance=.003;ao.maxDistance=.075;composer.addPass(ao);}finally{Math.random=old;}
+ composer.addPass(new UnrealBloomPass(new THREE.Vector2(w,h),.085,.28,1.25));composer.addPass(new OutputPass());
+ return {ao:true,bloom:true,environment:true,aoKernel:12,environmentSource:'procedural studio PMREM'};
+}
+window.__renderScene={THREE,renderer,scene,camera,key,fill,rim,hemi,configureEffects};
+let baseLighting=[key.intensity,fill.intensity,rim.intensity,hemi.intensity,scene.environmentIntensity];
+window.__studioV4={camera:true,probe:()=>probe,prepare:()=>{baseLighting=[key.intensity,fill.intensity,rim.intensity,hemi.intensity,scene.environmentIntensity]}};
+const hud=document.getElementById('hud'),caption=document.getElementById('caption');
+window.setTime=(absolute)=>{
+ const t=((absolute%20)+20)%20,work=t>=8&&t<16,weld=t>=12&&t<16,night=t>=16;
+ mechanic.position.set(.78,0,-.46);mechanic.rotation.y=0;mechanic.updateMatrixWorld(true);
+ mask.visible=eye.visible=weld;
+ const localTool=V([-.35,1.04+(work?.045*Math.sin(t*8):0),.28]);
+ tool.position.copy(mechanic.localToWorld(localTool.clone()));tool.rotation.z=work?.10*Math.sin(t*8):0;tool.updateMatrixWorld(true);
+ const grips=[V([.10,0,0]),V([-.08,0,.04])].map(v=>tool.localToWorld(v));
+ const [targetA,targetB]=grips.map(v=>mechanic.worldToLocal(v.clone()));
+ const contacts=[],segments=[],floorChecks=[];
+ for(let i=0;i<2;i++){
+  const z=i?-.145:.145;const sh=V([-.055,1.40,z]),hand=i?targetB:targetA;
+  const elbow=ik(sh,hand,.37,.37,V([0,-1,i?-1:1]));
+  link(upper[i],sh,elbow);link(lower[i],elbow,hand);hands[i].position.copy(hand);
+  const world=v=>mechanic.localToWorld(v.clone()).toArray();
+  contacts.push({name:'hand-'+i,a:world(hands[i].position),b:grips[i].toArray(),tolerance:.015});
+  segments.push({name:'upper-'+i,a:world(sh),b:world(elbow),length:.37,tolerance:.002},{name:'fore-'+i,a:world(elbow),b:world(hand),length:.37,tolerance:.002});
+  const hip=V([0,.99,z]),knee=V([-.035,.53,z]),ankle=V([0,.12,z]);link(legs[i][0],hip,knee);link(legs[i][1],knee,ankle);shoes[i].position.set(-.045,.055,z);
+  floorChecks.push({name:'boot-'+i,position:world(V([-.045,0,z])),minY:0});
+ }
+
+ // target point matches grip center; tool surface contact is a simplified anchor, not mesh collision detection.
+ probe={points:[{name:'tool',position:tool.position.toArray()}],contacts,segments,floor:floorChecks};
+ flash.position.copy(tool.position).add(V([-.135,0,0]));flash.visible=weld;
+ arc.position.copy(flash.position);arc.intensity=weld?5+2*Math.sin(t*37):0;
+ sparks.visible=weld;for(let i=0;i<sparks.children.length;i++){const a=i*2.399,p=(t*3+i*.19)%1;sparks.children[i].position.copy(flash.position).add(V([Math.cos(a)*p*.5,p*.52-p*p*.45,Math.sin(a)*p*.45]));}
+ key.intensity=baseLighting[0]*(night?.21:1);fill.intensity=baseLighting[1]*(night?.38:1);rim.intensity=baseLighting[2]*(night?.65:1);hemi.intensity=baseLighting[3]*(night?.45:1);scene.environmentIntensity=baseLighting[4]*(night?.45:1);practical.intensity=night?16:6;sky.color.setHex(night?0x203047:0x9cbed5);sky.emissiveIntensity=night?.13:.5;
+ const camMode=q.get('camera')||'director';const cam=applyCamera(camera,staticShots[camMode]?[staticShots[camMode]]:director,t);
+ hud.textContent='GOLDEN WORKSHOP | '+cam.id.toUpperCase();caption.textContent=weld?'Welding / grip & sparks':night?'Night / practical light':work?'Tool contact & surface detail':'Tracker 27 / workshop benchmark';
+ if(composer)composer.render(0);else renderer.render(scene,camera);
+};
+window.setTime(0);window.__ready=true;
+if(!q.has('render')){const s=performance.now();function tick(n){window.setTime((n-s)/1000);requestAnimationFrame(tick)}requestAnimationFrame(tick);}
+</script></body></html>

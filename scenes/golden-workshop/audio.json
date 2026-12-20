@@ -1,0 +1,1 @@
+{"loopSeconds":20,"cues":[{"type":"ambience","start":0,"duration":20,"gain":0.10},{"type":"engine","start":3.5,"duration":3,"gain":0.24},{"type":"metal","start":8.3,"duration":0.24,"gain":0.35},{"type":"metal","start":9.4,"duration":0.22,"gain":0.30},{"type":"weld","start":12,"duration":4,"gain":0.16},{"type":"metal","start":16.4,"duration":0.23,"gain":0.25}]}

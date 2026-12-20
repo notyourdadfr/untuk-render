@@ -1,0 +1,98 @@
+name: Render V4 Studio - Golden QA
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/render-v4.yml'
+      - 'scripts/*v4*.mjs'
+      - 'tests/v4.test.mjs'
+      - 'scenes/golden-workshop/**'
+      - 'studio/v4.html'
+      - 'scripts/*v3*.mjs'
+      - 'package-lock.json'
+  workflow_dispatch:
+    inputs:
+      scene:
+        description: Committed scene folder
+        default: golden-workshop
+        type: string
+      start:
+        description: Start seconds
+        default: '0'
+        type: string
+      duration:
+        description: Preview seconds (0.5-3)
+        default: '2'
+        type: string
+      fx:
+        description: Effects
+        type: choice
+        options: [basic, advanced]
+        default: advanced
+      audio:
+        description: Audio
+        type: choice
+        options: [scene, none]
+        default: scene
+      strict:
+        description: Strict scene probes
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: render-v4-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  golden:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Install locked dependencies and Chrome
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install puppeteer browsers install chrome
+          node --input-type=module -e "import p from 'puppeteer'; import fs from 'node:fs'; const bin=await p.executablePath(); fs.accessSync(bin,fs.constants.X_OK); console.log('Verified browser:',bin)"
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
+      - name: Unit tests
+        run: node --test tests/v3-core.test.mjs tests/v4.test.mjs
+      - name: Golden Scene basic and advanced smoke
+        if: github.event_name != 'workflow_dispatch'
+        run: |
+          printf '{"duration":1,"fps":6,"strict":true,"fx":"basic"}' > basic.json
+          printf '{"duration":1,"fps":6,"strict":true,"fx":"advanced","start":12}' > advanced.json
+          node scripts/job-v4.mjs basic.json golden-basic
+          node scripts/job-v4.mjs advanced.json golden-advanced
+      - name: Manual bounded preview
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          JOB_SCENE: ${{ inputs.scene }}
+          JOB_START: ${{ inputs.start }}
+          JOB_DURATION: ${{ inputs.duration }}
+          JOB_FX: ${{ inputs.fx }}
+          JOB_AUDIO: ${{ inputs.audio }}
+          JOB_STRICT: ${{ inputs.strict }}
+        run: |
+          node --input-type=module -e 'import fs from "node:fs"; const e=process.env; fs.writeFileSync("manual.json",JSON.stringify({scene:e.JOB_SCENE,start:Number(e.JOB_START),duration:Number(e.JOB_DURATION),fx:e.JOB_FX,audio:e.JOB_AUDIO,strict:e.JOB_STRICT==="true",fps:12}));'
+          node scripts/job-v4.mjs manual.json golden-manual
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-v4-${{ github.run_id }}
+          path: |
+            golden-*/final.mp4
+            golden-*/contact.jpg
+            golden-*/guardian.json
+            golden-*/report.json
+            golden-*/manifest.json
+            golden-*/audio-report.json
+            golden-*/events.ndjson
+            golden-*.state.json
+          retention-days: 5
