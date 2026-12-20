@@ -1,3 +1,9 @@
+# Untuk Render — V3.1
+
+**[Render V3.1 — deterministik, resume, cinematic lighting](RENDER-V3.md)** adalah jalur baru; V2 dan Blender tetap dipertahankan. Untuk preview CI dan worker lokal, ikuti panduan V3.1.
+
+---
+
 # Untuk Render — V2 Recovery
 
 ## Status dan tujuan
