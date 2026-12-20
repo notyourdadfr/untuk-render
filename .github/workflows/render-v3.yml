@@ -77,7 +77,6 @@ jobs:
     env:
       PREVIEW_ONLY: '1'
       QA_DIR: qa-v3
-      PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
       - uses: actions/checkout@v5
         with:
@@ -88,7 +87,8 @@ jobs:
       - name: Install locked dependencies and compatible Chrome
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          npx --no-install puppeteer browsers install
+          npx --no-install puppeteer browsers install chrome
+          node --input-type=module -e "import p from 'puppeteer'; import fs from 'node:fs'; const bin=p.executablePath(); fs.accessSync(bin,fs.constants.X_OK); console.log('Verified browser:',bin)"
           command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
       - name: Core unit tests
         run: node --test tests/v3-core.test.mjs
@@ -115,7 +115,6 @@ jobs:
     timeout-minutes: 15
     env:
       PREVIEW_ONLY: '1'
-      PUPPETEER_SKIP_DOWNLOAD: 'true'
       OUT_DIR: frames-v3
       SCENE: ${{ inputs.scene }}
       START: ${{ inputs.start }}
@@ -137,7 +136,8 @@ jobs:
       - name: Install locked dependencies and compatible Chrome
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          npx --no-install puppeteer browsers install
+          npx --no-install puppeteer browsers install chrome
+          node --input-type=module -e "import p from 'puppeteer'; import fs from 'node:fs'; const bin=p.executablePath(); fs.accessSync(bin,fs.constants.X_OK); console.log('Verified browser:',bin)"
           command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
       - name: Render bounded preview with frame checkpoints
         timeout-minutes: 9
