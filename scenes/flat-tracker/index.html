@@ -1,0 +1,1245 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Flat Tracker — Bengkel Budget Napas</title>
+<style>
+ html,body{margin:0;padding:0;background:#191008;overflow:hidden}
+ #wrap{position:relative;margin:0 auto;background:#241811;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+ canvas{display:block}
+ .ov{position:absolute;left:0;right:0;text-align:center;pointer-events:none;color:#fff;font-weight:900}
+ #badge{top:3.2%;display:none}
+ #badge span{display:inline-block;background:#f2761d;color:#fff;border-radius:999px;
+   padding:.32em 1em;letter-spacing:.14em;box-shadow:0 6px 0 rgba(60,25,0,.55)}
+ #title{top:7.5%;display:none;line-height:.95;letter-spacing:.01em;
+   text-shadow:0 6px 0 rgba(20,12,4,.9),0 14px 38px rgba(0,0,0,.65)}
+ #subtitle{top:16.5%;display:none;color:#ffb340;line-height:1.05;
+   text-shadow:0 5px 0 rgba(20,12,4,.9),0 12px 32px rgba(0,0,0,.65)}
+ #label{top:4.5%;display:none;padding:0 4%}
+ #label span{max-width:92%}
+ #label span{display:inline-block;background:rgba(18,11,5,.82);border:.09em solid #ffb340;
+   border-radius:.45em;padding:.34em .8em;letter-spacing:.04em;
+   box-shadow:0 10px 30px rgba(0,0,0,.5)}
+ #sub{bottom:4.2%;display:none;padding:0 6%}
+ #sub>span{display:inline-block;max-width:100%;background:rgba(12,8,4,.78);border-radius:.4em;
+   padding:.34em .7em;line-height:1.18;text-shadow:0 3px 8px #000}
+ #callout{top:5%;display:none;padding:0 5%}
+ #callout span{display:inline-block;background:#c22e24;border:.08em solid #fff;border-radius:.45em;
+   padding:.36em .75em;line-height:1.15;box-shadow:0 12px 34px rgba(0,0,0,.55)}
+ #sub .w{opacity:.55} #sub .w.on{opacity:1;color:#ffb340}
+ #vig{position:absolute;inset:0;pointer-events:none;
+   background:radial-gradient(ellipse at 50% 42%,transparent 56%,rgba(26,14,4,.42) 100%)}
+</style>
+<script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js"}}</script>
+</head><body>
+<div id="wrap">
+ <div id="vig"></div>
+ <div class="ov" id="badge"><span>ALIRAN BARU</span></div>
+ <div class="ov" id="title">FLAT TRACKER</div>
+ <div class="ov" id="subtitle">NGGAK PAKAI<br>REM DEPAN</div>
+ <div class="ov" id="label"><span></span></div>
+ <div class="ov" id="callout"><span></span></div>
+ <div class="ov" id="sub"><span></span></div>
+</div>
+<script type="module">
+// Flat Tracker — Bengkel Budget Napas. Scene mandiri Render Studio V4.
+// Kontrak: ?w&h&rs&aa&shadow, __renderScene, __studioV4, setTime(t) deterministik, __ready.
+import * as THREE from 'three'; // vendor lokal Render Studio: /vendor/three/build/ (+ three.core.js sibling)
+
+const Q=new URLSearchParams(location.search);
+const W=Math.max(160,parseInt(Q.get('w')||'1080')), H=Math.max(160,parseInt(Q.get('h')||'1920'));
+const RS=parseFloat(Q.get('rs')||'1'), AA=Q.get('aa')!=='0', SHADOW=Q.get('shadow')!=='0';
+const MODE=Q.get('mode')||''; // hero | detail | cover (stills); kosong = episode
+const wrap=document.getElementById('wrap');
+wrap.style.width=W+'px'; wrap.style.height=H+'px';
+const u=W/1080; // satuan overlay relatif lebar 1080
+const $=id=>document.getElementById(id);
+$('badge').style.fontSize=(44*u)+'px';
+$('title').style.fontSize=(118*u)+'px';
+$('subtitle').style.fontSize=(76*u)+'px';
+$('label').style.fontSize=(58*u)+'px';
+$('sub').style.fontSize=(46*u)+'px';
+$('callout').style.fontSize=(54*u)+'px';
+
+const renderer=new THREE.WebGLRenderer({antialias:AA,powerPreference:'high-performance'});
+renderer.setSize(W,H); renderer.setPixelRatio(RS);
+renderer.shadowMap.enabled=SHADOW; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.12;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+wrap.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x2a1c10);
+scene.fog=new THREE.Fog(0x2a1c10,14,30);
+const camera=new THREE.PerspectiveCamera(44,W/H,0.1,80);
+
+// ---------- lighting workshop: hemi + key(shadow) + fill + rim + practical ----------
+const hemi=new THREE.HemisphereLight(0xdcebf5,0x8a6a48,0.55); scene.add(hemi);
+const key=new THREE.DirectionalLight(0xffc284,3.1);
+key.position.set(4.5,7.5,6); key.castShadow=SHADOW;
+key.shadow.mapSize.set(1024,1024);
+Object.assign(key.shadow.camera,{left:-5,right:5,top:6,bottom:-3,near:1,far:26});
+key.shadow.bias=-0.0004; key.shadow.normalBias=0.015; key.shadow.radius=5;
+scene.add(key);
+const fill=new THREE.DirectionalLight(0xbdd2e8,0.55); fill.position.set(-4.5,3,6); scene.add(fill);
+const rim=new THREE.DirectionalLight(0xffd9a0,1.15); rim.position.set(-3,4.5,-5); scene.add(rim);
+const practical=new THREE.PointLight(0xffc98a,16,10,1.7); practical.position.set(0,3.35,-0.9); scene.add(practical);
+function configureEffects(){ return {mode:'basic',composer:null}; } // fx=basic: tanpa SSAO/bloom
+
+// ---------- helpers ----------
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,k)=>a+(b-a)*k;
+const seg=(t,a,b)=>clamp((t-a)/(b-a));
+const smooth=k=>{k=clamp(k);return k*k*(3-2*k);};
+const easeIO=smooth, easeOut=k=>1-Math.pow(1-clamp(k),3);
+const easeBack=k=>{k=clamp(k);const c=1.70158;return 1+(c+1)*Math.pow(k-1,3)+c*Math.pow(k-1,2);};
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const lerpV=(a,b,k)=>a.clone().lerp(b,k);
+function slerpDir(a,b,k){
+  const A=a.clone().normalize(),B=b.clone().normalize();
+  const q=new THREE.Quaternion().setFromUnitVectors(A,B);
+  return A.applyQuaternion(new THREE.Quaternion().slerp(q,clamp(k))).normalize();
+}
+function track(keys,t,ease=easeIO){
+  if(t<=keys[0][0])return keys[0][1];
+  for(let i=1;i<keys.length;i++) if(t<=keys[i][0]){
+    const [t0,v0]=keys[i-1],[t1,v1]=keys[i],k=ease(seg(t,t0,t1));
+    return (v0&&v0.isVector3)?lerpV(v0,v1,k):lerp(v0,v1,k);
+  }
+  return keys[keys.length-1][1];
+}
+function trackDir(keys,t){
+  if(t<=keys[0][0])return keys[0][1].clone().normalize();
+  for(let i=1;i<keys.length;i++) if(t<=keys[i][0]){
+    const [t0,v0]=keys[i-1],[t1,v1]=keys[i];
+    return slerpDir(v0,v1,easeIO(seg(t,t0,t1)));
+  }
+  return keys[keys.length-1][1].clone().normalize();
+}
+// seed acak tetap (tekstur prosedural) — tidak bergantung urutan setTime
+let seed=27027; const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+function canvasTex(w,h,draw,rx=1,ry=1){
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  draw(c.getContext('2d'),w,h);
+  const t=new THREE.CanvasTexture(c);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);
+  t.anisotropy=8;t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+const concreteTex=canvasTex(1024,1024,(g,w,h)=>{
+  g.fillStyle='#7d6c59';g.fillRect(0,0,w,h);
+  for(let i=0;i<240;i++){const v=102+rnd()*58|0;
+    g.fillStyle=`rgba(${v},${v-12},${v-34},${.05+rnd()*.12})`;
+    g.beginPath();g.ellipse(rnd()*w,rnd()*h,20+rnd()*130,12+rnd()*70,rnd()*3,0,7);g.fill();}
+  g.strokeStyle='rgba(52,44,36,.55)';g.lineWidth=4;
+  g.beginPath();g.moveTo(0,h/2);g.lineTo(w,h/2);g.moveTo(w/2,0);g.lineTo(w/2,h);g.stroke();
+  for(let i=0;i<7000;i++){g.fillStyle=rnd()<.5?'rgba(64,54,42,.26)':'rgba(226,214,194,.2)';
+    g.fillRect(rnd()*w,rnd()*h,2,2);}
+},7,7);
+function sengTex(tint,rust){
+  return canvasTex(512,512,(g,w,h)=>{
+    for(let x=0;x<w;x++){const v=.8+.2*Math.sin(x/w*Math.PI*32);
+      g.fillStyle=`rgb(${tint[0]*v|0},${tint[1]*v|0},${tint[2]*v|0})`;g.fillRect(x,0,1,h);}
+    for(let i=0;i<80*rust;i++){g.fillStyle=`rgba(126,70,36,${.05+rnd()*.18})`;
+      g.beginPath();g.ellipse(rnd()*w,h*.35+rnd()*h*.65,2+rnd()*15,14+rnd()*70,0,0,7);g.fill();}
+    g.fillStyle='rgba(52,40,28,.5)';g.fillRect(0,h-10,w,10);
+  });
+}
+const woodTex=canvasTex(512,256,(g,w,h)=>{
+  g.fillStyle='#8a6844';g.fillRect(0,0,w,h);
+  for(let p=0;p<4;p++){const y0=p*h/4;
+    g.fillStyle=`rgba(${112+rnd()*38|0},${80+rnd()*24|0},44,.55)`;g.fillRect(0,y0,w,h/4);
+    g.fillStyle='rgba(40,26,14,.8)';g.fillRect(0,y0,w,3);}
+});
+const flannelTex=canvasTex(256,256,(g,w,h)=>{
+  g.fillStyle='#7e342c';g.fillRect(0,0,w,h);
+  for(let i=0;i<w;i+=32){g.fillStyle='rgba(40,18,16,.42)';g.fillRect(i,0,13,h);g.fillRect(0,i,w,13);}
+  for(let i=16;i<w;i+=32){g.fillStyle='rgba(238,214,180,.3)';g.fillRect(i,0,3,h);g.fillRect(0,i,w,3);}
+},2,2);
+const denimTex=canvasTex(256,256,(g,w,h)=>{
+  g.fillStyle='#33404e';g.fillRect(0,0,w,h);
+  for(let i=0;i<5000;i++){g.fillStyle=rnd()<.5?'rgba(18,26,36,.35)':'rgba(110,132,156,.22)';
+    g.fillRect(rnd()*w,rnd()*h,2,1.2);}
+  g.strokeStyle='rgba(232,170,84,.85)';g.lineWidth=2.4;g.setLineDash([8,6]);
+  g.strokeRect(14,14,w-28,h-28);g.setLineDash([]);
+},2,2);
+const blobTex=canvasTex(256,256,g=>{
+  const gr=g.createRadialGradient(128,128,8,128,128,126);
+  gr.addColorStop(0,'rgba(26,16,7,.55)');gr.addColorStop(.62,'rgba(26,16,7,.28)');
+  gr.addColorStop(1,'rgba(26,16,7,0)');g.fillStyle=gr;g.fillRect(0,0,256,256);
+});
+function plateTex(num){
+  return canvasTex(512,384,(g,w,h)=>{
+    g.fillStyle='#f6f1e2';g.fillRect(0,0,w,h);
+    g.strokeStyle='#c22e24';g.lineWidth=22;g.strokeRect(16,16,w-32,h-32);
+    g.fillStyle='#1c1a18';g.font='900 250px system-ui,Arial';g.textAlign='center';g.textBaseline='middle';
+    g.fillText(num,w/2,h/2+14);
+  });
+}
+function posterTex(title,sub,c1,c2){
+  return canvasTex(512,640,(g,w,h)=>{
+    const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,c1);gr.addColorStop(1,c2);
+    g.fillStyle=gr;g.fillRect(0,0,w,h);
+    g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=12;g.strokeRect(18,18,w-36,h-36);
+    g.textAlign='center';g.fillStyle='#fff';
+    g.font='900 84px system-ui,Arial';
+    title.split('\n').forEach((s,i)=>g.fillText(s,w/2,150+i*96));
+    g.font='800 46px system-ui,Arial';g.fillStyle='#ffd9a0';
+    sub.split('\n').forEach((s,i)=>g.fillText(s,w/2,h-105+i*56));
+    // siluet motor sederhana
+    g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=16;g.lineCap='round';
+    g.beginPath();g.arc(130,395,52,0,7);g.stroke();
+    g.beginPath();g.arc(382,395,52,0,7);g.stroke();
+    g.beginPath();g.moveTo(130,395);g.lineTo(230,315);g.lineTo(330,315);g.lineTo(382,395);
+    g.moveTo(230,315);g.lineTo(205,395);g.lineTo(330,395);g.stroke();
+  });
+}
+
+// ---------- material & geometri ----------
+const M=(c,r=0.9,e={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:0,...e});
+const CHROME=M(0xf2f5f8,0.16,{metalness:0.92});
+const STEEL=M(0x9aa1a8,0.38,{metalness:0.85});
+const STAINLESS=M(0xd8dde2,0.24,{metalness:0.9});
+const DARKMETAL=M(0x2f3338,0.5,{metalness:0.7});
+const ENGINE=M(0x565d66,0.42,{metalness:0.72});
+const TIRE=M(0x17181a,0.95);
+const RUBBER=M(0x222326,0.92);
+const PAINT=new THREE.MeshPhysicalMaterial({color:0xd63c14,roughness:0.28,clearcoat:0.9,clearcoatRoughness:0.2});
+const PAINT2=new THREE.MeshPhysicalMaterial({color:0xf2761d,roughness:0.3,clearcoat:0.9,clearcoatRoughness:0.2});
+function mesh(geo,mat,x=0,y=0,z=0,parent=scene){
+  const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);
+  m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+}
+const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+const cyl=(rt,rb,h,s=24)=>new THREE.CylinderGeometry(rt,rb,h,s);
+const sph=(r,s=28)=>new THREE.SphereGeometry(r,s,Math.max(12,s*0.72|0));
+const cap=(r,l)=>new THREE.CapsuleGeometry(r,l,8,20);
+function tube(a,b,r,mat,parent,sg=14){
+  const A=V(...a),B=V(...b),d=B.clone().sub(A),len=d.length();
+  const m=mesh(cyl(r,r,len,sg),mat,0,0,0,parent);
+  m.position.copy(A).addScaledVector(d,0.5);
+  m.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());
+  return m;
+}
+function curveTube(points,r,mat,parent,sg=40){
+  const curve=new THREE.CatmullRomCurve3(points.map(p=>V(...p)));
+  return mesh(new THREE.TubeGeometry(curve,sg,r,12),mat,0,0,0,parent);
+}
+function blob(x,z,sx,sz,parent=scene,y=0.012){
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(sx,sz),
+    new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false}));
+  m.rotation.x=-Math.PI/2;m.position.set(x,y,z);parent.add(m);return m;
+}
+const _up=V(0,1,0),_d=new THREE.Vector3();
+function setLimb(m,A,B){
+  _d.copy(B).sub(A);
+  m.position.copy(A).addScaledVector(_d,0.5);
+  m.quaternion.setFromUnitVectors(_up,_d.normalize());
+}
+function solveIK(S,Wr,L1,L2,pole){
+  const d=Wr.clone().sub(S); let dist=d.length();
+  const maxD=(L1+L2)*0.999;
+  if(dist>maxD){d.multiplyScalar(maxD/dist);dist=maxD;}
+  const dir=d.clone().normalize();
+  const a=(L1*L1-L2*L2+dist*dist)/(2*dist);
+  const h=Math.sqrt(Math.max(0,L1*L1-a*a));
+  const poleDir=pole.clone().addScaledVector(dir,-pole.dot(dir));
+  if(poleDir.lengthSq()<1e-6)poleDir.set(0,-1,0).addScaledVector(dir,dir.y);
+  poleDir.normalize();
+  return S.clone().addScaledVector(dir,a).addScaledVector(poleDir,h);
+}
+
+// ---------- set bengkel ----------
+{
+  const floor=mesh(new THREE.PlaneGeometry(36,22),
+    new THREE.MeshStandardMaterial({map:concreteTex,roughness:0.55,metalness:0.08,color:0xd2c4b0}),0,0,2);
+  floor.rotation.x=-Math.PI/2;floor.castShadow=false;
+  for(let i=0;i<11;i++){
+    const p=mesh(box(1.44,4.8,0.06),
+      new THREE.MeshStandardMaterial({map:sengTex([142+rnd()*16-8,144+rnd()*14-7,138+rnd()*12-6],0.6+rnd()*0.8),roughness:0.62,metalness:0.35}),
+      -7.3+i*1.46,2.4,-3.4);
+    p.rotation.z=(rnd()-.5)*0.008;
+  }
+  for(let i=0;i<6;i++) mesh(box(0.13,4.9,0.13),
+    new THREE.MeshStandardMaterial({map:woodTex,roughness:0.9}),-7.3+i*2.92,2.45,-3.3);
+  mesh(box(15,0.16,0.16),new THREE.MeshStandardMaterial({map:woodTex,roughness:0.9}),0,4.55,-3.3);
+  const signTex=canvasTex(640,480,(g,w,h)=>{
+    g.fillStyle='#3a2a1a';g.fillRect(0,0,w,h);
+    g.strokeStyle='#f2761d';g.lineWidth=14;g.strokeRect(18,18,w-36,h-36);
+    g.textAlign='center';g.fillStyle='#ffb340';g.font='900 92px system-ui,Arial';
+    g.fillText('BENGKEL',w/2,150);
+    g.fillStyle='#fff';g.font='900 104px system-ui,Arial';
+    g.fillText('BUDGET',w/2,272);g.fillText('NAPAS',w/2,392);
+  });
+  mesh(box(1.3,0.98,0.05),new THREE.MeshStandardMaterial({map:signTex,roughness:0.9}),1.85,2.95,-3.28);
+  // poster aliran (tanpa poster vote lama)
+  const posters=[
+    ['FLAT\nTRACKER','SLIDING!\nTANAH OVAL','#8c2410','#d63c14',-2.15],
+    ['BOBBER','PENDEK\nPADAT','#24303c','#3c6e91',2.15],
+    ['CHOPPER','PANJANG\nSANTAI','#2e1a3c','#6e3c91',-3.55],
+    ['SCRAMBLER','KASAR\nSIAP TANAH','#1e3c2a','#3c8c5a',3.55],
+  ];
+  for(const [t,s,c1,c2,x] of posters){
+    const p=mesh(box(0.82,1.02,0.03),
+      new THREE.MeshStandardMaterial({map:posterTex(t,s,c1,c2),roughness:0.85}),x,2.55,-3.3);
+    p.rotation.z=(rnd()-.5)*0.03;
+  }
+  // meja kerja kiri + rak kanan
+  const bench=new THREE.Group();bench.position.set(-2.85,0,-1.95);bench.rotation.y=0.32;scene.add(bench);
+  mesh(box(1.7,0.09,0.72),new THREE.MeshStandardMaterial({map:woodTex,roughness:0.85}),0,0.92,0,bench);
+  for(const sx of[-0.78,0.78])for(const sz of[-0.3,0.3])
+    mesh(box(0.08,0.92,0.08),DARKMETAL,sx,0.46,sz,bench);
+  mesh(box(0.5,0.28,0.4),M(0xb03a2a,0.55,{metalness:0.4}),-0.45,1.11,0,bench); // toolbox
+  tube([-0.62,1.28,0],[-0.28,1.28,0],0.02,STEEL,bench,10);
+  mesh(cyl(0.09,0.09,0.3,18),M(0x41617a,0.5,{metalness:0.5}),0.25,1.12,0.1,bench); // kaleng oli
+  mesh(box(0.34,0.1,0.24),STEEL,0.62,1.02,-0.08,bench);
+  const rack=new THREE.Group();rack.position.set(2.9,0,-1.9);rack.rotation.y=-0.3;scene.add(rack);
+  for(const sx of[-0.7,0.7]) mesh(box(0.07,2.0,0.07),DARKMETAL,sx,1.0,0,rack);
+  for(let i=0;i<3;i++){
+    mesh(box(1.5,0.06,0.5),new THREE.MeshStandardMaterial({map:woodTex,roughness:0.9}),0,0.45+i*0.62,0,rack);
+    for(let j=0;j<3;j++)
+      mesh(cyl(0.09,0.09,0.26,16),M([0xb03a2a,0x41617a,0xd9a441][(i+j)%3],0.55,{metalness:0.35}),
+        -0.48+j*0.48,0.61+i*0.62,(j%2?0.08:-0.06),rack);
+  }
+  for(const sx of[-3.7,3.7]) for(let i=0;i<3;i++){
+    const t=mesh(new THREE.TorusGeometry(0.3,0.125,14,36),TIRE,sx,0.13+i*0.25,-2.5);
+    t.rotation.x=Math.PI/2;
+  }
+  const drum=mesh(cyl(0.31,0.31,0.92,26),M(0x41617a,0.48,{metalness:0.55}),-3.15,0.46,-1.6);
+  for(const y of[0.18,0.46,0.74]){
+    const rib=mesh(new THREE.TorusGeometry(0.315,0.016,8,36),STEEL,-3.15,y,-1.6);
+    rib.rotation.x=Math.PI/2;
+  }
+  // tong sampah part (rem depan dibuang ke sini, langkah 7)
+  const bin=new THREE.Group();bin.position.set(1.85,0,-0.55);scene.add(bin);
+  mesh(cyl(0.3,0.24,0.62,22),M(0x3c6e5a,0.55,{metalness:0.45}),0,0.31,0,bin);
+  const binRim=mesh(new THREE.TorusGeometry(0.3,0.025,10,30),STEEL,0,0.62,0,bin);
+  binRim.rotation.x=Math.PI/2;
+  blob(1.85,-0.55,0.95,0.95);
+  // lampu gantung
+  for(const lx of[-1.7,0,1.7]){
+    tube([lx,4.55,-1.1],[lx,3.78,-1.1],0.013,DARKMETAL,scene,8);
+    mesh(cyl(0.05,0.27,0.25,24),M(0x2e4a3e,0.42,{metalness:0.55}),lx,3.68,-1.1);
+    const bulb=mesh(sph(0.055,16),new THREE.MeshBasicMaterial({color:0xffe2b0}),lx,3.54,-1.1);
+    bulb.castShadow=false;
+  }
+  // garis kapur oval tanah (hint flat track)
+  const chalk=new THREE.MeshBasicMaterial({color:0xf4ecd8,transparent:true,opacity:0.4});
+  for(let i=0;i<40;i++){
+    const a=i/40*Math.PI*2;
+    const s=new THREE.Mesh(new THREE.PlaneGeometry(0.3,0.055),chalk);
+    s.rotation.x=-Math.PI/2;s.rotation.z=-a;
+    s.position.set(Math.cos(a)*2.5,0.014,0.35+Math.sin(a)*1.05);scene.add(s);
+  }
+}
+
+// ---------- tangan mitten + thumb bump (tanpa jari) ----------
+function makeHand(skinMat,thumbSign,scale=1){
+  const g=new THREE.Group();
+  mesh(box(0.09,0.1,0.038),skinMat,0,0.045,0,g);
+  const heel=mesh(sph(0.043,18),skinMat,0,0.002,0,g);heel.scale.set(1.02,0.85,0.72);
+  const fingers=new THREE.Group();fingers.position.y=0.09;g.add(fingers);
+  const fm=mesh(cap(0.04,0.045),skinMat,0,0.032,0.001,fingers);fm.scale.set(1.08,1,0.52);
+  const knuckle=mesh(sph(0.04,18),skinMat,0,0.004,0.002,fingers);knuckle.scale.set(1.12,0.6,0.62);
+  const thumb=new THREE.Group();thumb.position.set(thumbSign*0.04,0.028,0.01);
+  thumb.rotation.order='ZYX';g.add(thumb);
+  const tm=mesh(cap(0.015,0.045),skinMat,0,0.032,0,thumb);tm.scale.set(1,1,0.85);
+  g.scale.setScalar(scale);
+  g.userData={fingers,thumb,thumbSign};
+  return g;
+}
+const HAND_POSES={
+  relaxed:{len:0.82,thumb:0.55},open:{len:1.0,thumb:0.8},stop:{len:1.05,thumb:0.85},
+  point:{len:0.95,thumb:0.35},grip:{len:0.62,thumb:0.4},tool:{len:0.66,thumb:0.42},
+  fist:{len:0.55,thumb:0.3},thumbsUp:{len:0.5,thumb:0.08},panic:{len:0.9,thumb:0.7},
+};
+const lerpHandPose=(a,b,k)=>({len:lerp(a.len,b.len,k),thumb:lerp(a.thumb,b.thumb,k)});
+function applyHandPose(hand,pose){
+  const {fingers,thumb,thumbSign}=hand.userData;
+  fingers.scale.y=pose.len;
+  thumb.rotation.z=-thumbSign*pose.thumb; thumb.rotation.x=-0.18;
+}
+const _bx=new THREE.Vector3(),_by=new THREE.Vector3(),_bz=new THREE.Vector3(),_bm=new THREE.Matrix4();
+function placeHand(hand,wrist,dirY,dirZ){
+  _by.copy(dirY).normalize();
+  _bz.copy(dirZ).addScaledVector(_by,-dirZ.dot(_by)).normalize();
+  _bx.crossVectors(_by,_bz);
+  _bm.makeBasis(_bx,_by,_bz);
+  hand.quaternion.setFromRotationMatrix(_bm);
+  hand.position.copy(wrist);
+}
+
+// ---------- karakter joint-rig (pelvis-torso-neck/head, IK 2 tulang) ----------
+// Anatomis kanan = lokal -X (karakter menghadap +Z).
+function makeCharacter(cfg={}){
+  const b=cfg.build||1,s=cfg.scale||1;
+  const skin=M(cfg.skin??0xd99a63,0.62);
+  const topMat=cfg.topStyle==='flannel'
+    ?new THREE.MeshStandardMaterial({map:flannelTex,roughness:0.9})
+    :M(cfg.top??0x3c6e91,0.85);
+  const pantsMat=M(cfg.pants??0x2c3a55,0.88);
+  const shoeMat=M(cfg.shoes??0xe8e2d4,0.6);
+  const hairMat=M(cfg.hairColor??0x241a12,0.92);
+  const root=new THREE.Group();root.rotation.order='YXZ';root.scale.setScalar(s);scene.add(root);
+  const pelvis=new THREE.Group();pelvis.position.y=0.92;root.add(pelvis);
+  const hips=mesh(sph(0.175,24),pantsMat,0,0.02,0,pelvis);hips.scale.set(1.12*b,0.78,0.92);
+  const torso=new THREE.Group();torso.position.y=0.06;pelvis.add(torso);
+  const chest=mesh(cyl(0.185*b,0.16*b,0.52,26),topMat,0,0.26,0,torso);chest.scale.z=0.82;
+  const belly=mesh(sph(0.17,24),topMat,0,0.1,0.015,torso);belly.scale.set(1.05*b,0.95,0.88);
+  const shoulders=mesh(sph(0.185,24),topMat,0,0.47,0,torso);shoulders.scale.set(1.18*b,0.55,0.82);
+  if(cfg.topStyle==='hoodie'){
+    mesh(box(0.24,0.15,0.05),topMat,0,0.12,0.155,torso);
+    tube([-0.055,0.5,0.15],[-0.07,0.3,0.185],0.012,M(0xf2ead8,0.8),torso,8);
+    tube([0.055,0.5,0.15],[0.07,0.3,0.185],0.012,M(0xf2ead8,0.8),torso,8);
+    const hood=mesh(sph(0.13,20),topMat,0,0.52,-0.13,torso);hood.scale.set(1.15,0.8,0.8);
+  }
+  if(cfg.vest){
+    const vestMat=M(0x3d4f63,0.88);
+    mesh(box(0.34*b,0.46,0.035),vestMat,0,0.27,-0.14,torso);
+    for(const sd of[-1,1]){ // tepi vest mengikuti lengkung dada
+      const panel=mesh(box(0.09*b,0.44,0.02),vestMat,sd*0.17*b,0.27,0.075,torso);
+      panel.rotation.y=-sd*0.85;
+    }
+  }
+  const headG=new THREE.Group();headG.position.y=0.56;torso.add(headG);
+  mesh(cyl(0.055,0.065,0.1,16),skin,0,-0.02,0,headG);
+  const head=mesh(sph(0.155,30),skin,0,0.13,0,headG);head.scale.set(0.94,1.08,0.98);
+  for(const sd of[-1,1]){const ear=mesh(sph(0.04,14),skin,sd*0.145,0.12,0,headG);ear.scale.set(0.5,0.85,0.7);}
+  const nose=mesh(sph(0.032,14),skin,0,0.1,0.15,headG);nose.scale.set(0.85,1.05,0.9);
+  const pupils=[];
+  for(const sd of[-1,1]){
+    const eyeW=mesh(sph(0.03,16),M(0xffffff,0.35),sd*0.056,0.165,0.132,headG);
+    eyeW.scale.set(0.9,1.1,0.55);
+    pupils.push(mesh(sph(0.0145,12),M(0x1c1410,0.4),sd*0.056,0.17,0.156,headG));
+    const brow=mesh(box(0.062,0.014,0.014),hairMat,sd*0.058,0.225,0.14,headG);
+    brow.rotation.z=sd*(cfg.browAngle??-0.12);
+    const cheek=mesh(sph(0.032,14),M(0xe8a87c,0.7),sd*0.095,0.075,0.115,headG);
+    cheek.scale.set(1,0.7,0.5);
+  }
+  if(cfg.grin){
+    mesh(box(0.085,0.038,0.02),M(0x6e2f22,0.6),0,0.028,0.142,headG);
+    mesh(box(0.072,0.02,0.008),M(0xffffff,0.4),0,0.04,0.154,headG);
+  }else{
+    const smile=mesh(new THREE.TorusGeometry(0.045,0.009,8,20,Math.PI*0.85),M(0x6e2f22,0.6),0,0.055,0.142,headG);
+    smile.rotation.z=Math.PI*1.07;
+  }
+  if(cfg.mustache){
+    for(const sd of[-1,1]){
+      const mo=mesh(cap(0.026,0.07),hairMat,sd*0.052,0.052,0.145,headG);
+      mo.rotation.z=Math.PI/2+sd*0.35;mo.rotation.y=sd*0.25;
+    }
+    const beard=mesh(sph(0.09,20),hairMat,0,-0.015,0.075,headG);beard.scale.set(1.05,0.85,0.8);
+    mesh(box(0.07,0.03,0.02),M(0x6e2f22,0.6),0,0.018,0.148,headG);
+  }
+  if(cfg.cap){
+    const capMat=M(cfg.capColor??0x2e5e4e,0.75);
+    const dome=mesh(new THREE.SphereGeometry(0.163,26,16,0,Math.PI*2,0,Math.PI*0.44),capMat,0,0.185,0,headG);
+    dome.scale.set(0.97,0.92,1);
+    mesh(sph(0.028,12),M(0xf2c14e,0.6),0,0.345,0,headG);
+    const brim=mesh(box(0.17,0.018,0.15),capMat,0,0.245,-0.19,headG); // cap kebalik
+    brim.rotation.x=0.1;
+  }
+  if(cfg.helmet){ // helm bogo merah
+    const helmMat=new THREE.MeshPhysicalMaterial({color:0xc22e24,roughness:0.26,clearcoat:0.9,clearcoatRoughness:0.22});
+    const dome=mesh(new THREE.SphereGeometry(0.18,30,20,0,Math.PI*2,0,Math.PI*0.55),helmMat,0,0.175,0,headG);
+    dome.scale.set(0.98,0.95,1.02);
+    const rimH=mesh(new THREE.TorusGeometry(0.172,0.016,10,36),M(0x7e1d16,0.5),0,0.215,0,headG);
+    rimH.rotation.x=Math.PI/2;rimH.scale.set(0.98,1.02,1);
+    const stripe=mesh(box(0.055,0.012,0.3),M(0xf6f1e2,0.4),0,0.345,-0.01,headG);
+    stripe.rotation.x=0.06;
+    const peak=mesh(box(0.17,0.016,0.13),helmMat,0,0.245,0.2,headG);peak.rotation.x=-0.08;
+    for(const sd of[-1,1]){
+      const cover=mesh(sph(0.062,16),helmMat,sd*0.155,0.09,0,headG);
+      cover.scale.set(0.55,1,0.9);
+    }
+    tube([-0.13,0.05,0.05],[-0.02,-0.045,0.1],0.011,M(0x2a2018,0.8),headG,8);
+  }
+  const shR=new THREE.Object3D();shR.position.set(-0.235*b,0.46,0);torso.add(shR);
+  const shL=new THREE.Object3D();shL.position.set(0.235*b,0.46,0);torso.add(shL);
+  const limbs=new THREE.Group();scene.add(limbs);
+  const L1=0.30*s,L2=0.28*s,T1=0.43*s,T2=0.43*s;
+  function makeArm(thumbSign){
+    const upper=mesh(cap(0.064*s,L1-0.1*s),topMat,0,0,0,limbs);
+    const fore=mesh(cap(0.052*s,L2-0.08*s),topMat,0,0,0,limbs);
+    const shBall=mesh(sph(0.072*s,18),topMat,0,0,0,limbs);
+    const elBall=mesh(sph(0.056*s,16),topMat,0,0,0,limbs);
+    const cuff=mesh(cyl(0.058*s,0.062*s,0.07*s,16),topMat,0,0,0,limbs);
+    const hand=makeHand(skin,thumbSign,1.18*s);limbs.add(hand);
+    return {upper,fore,shBall,elBall,cuff,hand};
+  }
+  const armR=makeArm(+1),armL=makeArm(-1);
+  function makeLeg(){
+    const thigh=mesh(cap(0.088*b*s,T1-0.12*s),pantsMat,0,0,0,limbs);
+    const shin=mesh(cap(0.068*b*s,T2-0.1*s),pantsMat,0,0,0,limbs);
+    const kneeBall=mesh(sph(0.075*b*s,16),pantsMat,0,0,0,limbs);
+    const shoeG=new THREE.Group();limbs.add(shoeG);
+    mesh(box(0.11*s,0.065*s,0.25*s),shoeMat,0,0.042*s,0.045*s,shoeG);
+    const toeCap=mesh(sph(0.055*s,16),shoeMat,0,0.042*s,0.16*s,shoeG);toeCap.scale.set(1,0.72,1);
+    mesh(box(0.115*s,0.028*s,0.27*s),M(0xf4efe2,0.7),0,0.014*s,0.045*s,shoeG);
+    if(cfg.shoeToe){const toe=mesh(sph(0.058*s,16),M(0xf4efe2,0.6),0,0.05*s,0.17*s,shoeG);toe.scale.set(1,0.72,1);}
+    return {thigh,shin,kneeBall,shoeG};
+  }
+  const legR=makeLeg(),legL=makeLeg();
+  const ch={root,pelvis,torso,headG,pupils,limbs,armR,armL,legR,legL,b,s,L1,L2,T1,T2,
+    lastWrist:{},segPts:{},
+    setVisible(v){root.visible=v;limbs.visible=v;},
+    forward(){return V(Math.sin(root.rotation.y),0,Math.cos(root.rotation.y));},
+    shoulderWorld(side){root.updateMatrixWorld(true);
+      return (side==='R'?shR:shL).getWorldPosition(new THREE.Vector3());},
+    hipWorld(side){root.updateMatrixWorld(true);
+      return pelvis.localToWorld(V((side==='R'?-1:1)*0.105*b,-0.02,0));},
+    setArm(side,wristIn,dirY,dirZ,handPose,pole){
+      const arm=side==='R'?armR:armL;
+      const S=ch.shoulderWorld(side);
+      const wrist=wristIn.clone(),maxD=(L1+L2)*0.995,dw=wrist.clone().sub(S);
+      if(dw.length()>maxD)wrist.copy(S).addScaledVector(dw.normalize(),maxD);
+      const E=solveIK(S,wrist,L1,L2,pole);
+      setLimb(arm.upper,S,E); setLimb(arm.fore,E,wrist);
+      arm.shBall.position.copy(S); arm.elBall.position.copy(E);
+      const fdir=wrist.clone().sub(E).normalize();
+      arm.cuff.position.copy(wrist).addScaledVector(fdir,-0.045*s);
+      arm.cuff.quaternion.setFromUnitVectors(_up,fdir);
+      placeHand(arm.hand,wrist,dirY,dirZ);
+      applyHandPose(arm.hand,handPose);
+      ch.lastWrist[side]=wrist.clone();
+      ch.segPts['arm'+side]=[S,E,wrist.clone()];
+      return E;
+    },
+    setLeg(side,footPosIn,footYaw,footPitch=0){
+      const leg=side==='R'?legR:legL;
+      const hip=ch.hipWorld(side);
+      const ankle=footPosIn.clone();ankle.y+=0.09*s;
+      const maxD=(T1+T2)*0.995,da=ankle.clone().sub(hip);
+      if(da.length()>maxD)ankle.copy(hip).addScaledVector(da.normalize(),maxD);
+      const footPos=ankle.clone();footPos.y-=0.09*s;
+      const pole=ch.forward().add(V(0,0.15,0));
+      const knee=solveIK(hip,ankle,T1,T2,pole);
+      setLimb(leg.thigh,hip,knee); setLimb(leg.shin,knee,ankle);
+      leg.kneeBall.position.copy(knee);
+      leg.shoeG.position.copy(footPos);
+      leg.shoeG.rotation.set(footPitch,footYaw,0);
+      ch.segPts['leg'+side]=[hip,knee,ankle];
+    },
+  };
+  return ch;
+}
+const udin=makeCharacter({build:1.18,scale:1.08,skin:0xc98a58,topStyle:'flannel',vest:true,
+  pants:0x46536b,shoes:0x5d3d24,cap:true,capColor:0x2e5e8c,hairColor:0x2a1c12,mustache:true,browAngle:0.28});
+const ucok=makeCharacter({build:0.9,scale:1.0,skin:0xd99a63,top:0xf5c21c,topStyle:'hoodie',
+  pants:0x27355c,shoes:0xe84a30,shoeToe:true,helmet:true,grin:true});
+function localPoint(ch,x,y,z){ch.root.updateMatrixWorld(true);return ch.root.localToWorld(V(x,y,z));}
+function localDir(ch,x,y,z){
+  return V(x,y,z).applyQuaternion(ch.root.getWorldQuaternion(new THREE.Quaternion())).normalize();
+}
+function relaxedArm(ch,side,swing=0){
+  const sgn=side==='R'?-1:1;
+  ch.setArm(side,localPoint(ch,sgn*0.36,0.92+swing*0.03,0.1+swing*0.08),
+    localDir(ch,sgn*0.18,-0.92,0.34),localDir(ch,-sgn*0.92,0.1,0.38),
+    HAND_POSES.relaxed,localDir(ch,sgn*0.7,-0.8,-0.55));
+}
+function hipArm(ch,side){
+  const sgn=side==='R'?-1:1;
+  ch.setArm(side,localPoint(ch,sgn*0.29,1.04,0.05),
+    localDir(ch,sgn*0.12,-0.3,0.95),localDir(ch,-sgn*0.5,-0.8,0.3),
+    HAND_POSES.relaxed,localDir(ch,sgn*1.1,-0.35,-0.5));
+}
+function blink(ch,t){const k=(t%2.7)<0.09?0.15:1;ch.pupils.forEach(p=>p.scale.set(1,k,1));}
+function standLegs(ch,x,z,yaw,spread=0.19,step=0){
+  const fx=Math.sin(yaw),fz=Math.cos(yaw),rx=fz,rz=-fx;
+  ch.setLeg('R',V(x-rx*spread+fx*step,0,z-rz*spread+fz*step),yaw);
+  ch.setLeg('L',V(x+rx*spread-fx*step,0,z+rz*spread-fz*step),yaw);
+}
+
+// ---------- motor flat tracker bahan Scorpio ----------
+// Depan +X, sisi kanan motor +Z (menghadap kamera), tanah y=0.
+const bike=new THREE.Group();scene.add(bike);
+const FX=0.92,RX=-0.92,WR=0.37; // sumbu roda & radius ban tracker (sama besar)
+function trackerWheel(x,isFront){
+  const g=new THREE.Group();g.position.set(x,WR,0);bike.add(g);
+  mesh(new THREE.TorusGeometry(WR-0.095,0.095,18,52),TIRE,0,0,0,g);
+  // tread blok lebar
+  for(let i=0;i<30;i++){
+    const a=i/30*Math.PI*2, off=(i%2?0.05:-0.05);
+    const blk=mesh(box(0.05,0.115,0.13),M(0x1e1f22,0.95),
+      Math.cos(a)*(WR-0.012),Math.sin(a)*(WR-0.012),off,g);
+    blk.rotation.z=a; blk.rotation.y=(i%2?0.32:-0.32);
+    const ctr=mesh(box(0.05,0.09,0.09),M(0x232427,0.95),
+      Math.cos(a+0.105)*(WR-0.014),Math.sin(a+0.105)*(WR-0.014),0,g);
+    ctr.rotation.z=a+0.105;
+  }
+  mesh(new THREE.TorusGeometry(0.235,0.02,10,44),STAINLESS,0,0,0,g); // velg
+  const hub=mesh(cyl(0.058,0.058,0.14,20),STEEL,0,0,0,g);hub.rotation.x=Math.PI/2; // hub polos
+  for(const s of[-1,1]){
+    const capEnd=mesh(cyl(0.032,0.032,0.03,14),DARKMETAL,0,0,s*0.08,g);
+    capEnd.rotation.x=Math.PI/2;
+  }
+  for(let i=0;i<28;i++){const a=i/28*Math.PI*2; // jari-jari
+    tube([Math.cos(a)*0.045,Math.sin(a)*0.045,(i%2?0.05:-0.05)],
+         [Math.cos(a+0.16)*0.23,Math.sin(a+0.16)*0.23,0],0.0045,CHROME,g,5);}
+  if(!isFront){ // cakram belakang tetap ada (rem belakang = rem utama tracker)
+    const disc=mesh(cyl(0.105,0.105,0.014,30),STEEL,0,0,-0.085,g);disc.rotation.x=Math.PI/2;
+    for(let i=0;i<8;i++){const a=i/8*Math.PI*2;
+      const hole=mesh(cyl(0.014,0.014,0.018,10),DARKMETAL,Math.cos(a)*0.075,Math.sin(a)*0.075,-0.085,g);
+      hole.rotation.x=Math.PI/2;}
+    mesh(box(0.09,0.11,0.05),M(0xb03a2a,0.5,{metalness:0.4}),0.07,0.08,-0.085,g); // kaliper belakang
+    const sprocket=mesh(cyl(0.11,0.11,0.012,26),DARKMETAL,0,0,0.085,g);sprocket.rotation.x=Math.PI/2;
+  }
+  return g;
+}
+function stockWheel(x,r,tt){
+  const g=new THREE.Group();g.position.set(x,r,0);bike.add(g);
+  mesh(new THREE.TorusGeometry(r-tt,tt,16,44),TIRE,0,0,0,g);
+  mesh(new THREE.TorusGeometry(r-tt*1.85,0.018,10,40),STEEL,0,0,0,g);
+  const hub=mesh(cyl(0.05,0.05,0.1,16),STEEL,0,0,0,g);hub.rotation.x=Math.PI/2;
+  for(let i=0;i<5;i++){const a=i/5*Math.PI*2;
+    const spoke=mesh(box(r-tt*1.7,0.055,0.035),STEEL,
+      Math.cos(a)*(r-tt*1.85)/2,Math.sin(a)*(r-tt*1.85)/2,0,g);
+    spoke.rotation.z=a;}
+  return g;
+}
+// rangka + mesin Scorpio (selalu ada)
+{
+  const frame=M(0x23272c,0.45,{metalness:0.65});
+  tube([0.60,1.04,0],[-0.34,0.92,0],0.032,frame,bike,12);           // backbone
+  tube([0.60,1.02,0],[0.30,0.40,0],0.034,frame,bike,12);            // downtube
+  tube([0.30,0.40,0],[-0.30,0.34,0],0.028,frame,bike,12);           // cradle
+  tube([-0.30,0.92,0],[-0.34,0.36,0],0.028,frame,bike,12);          // seat post
+  for(const s of[-1,1]){
+    tube([-0.30,0.90,s*0.07],[-0.92,0.40,s*0.08],0.02,frame,bike,10); // seat rail
+    tube([RX,WR,s*0.075],[-0.28,0.38,s*0.085],0.026,DARKMETAL,bike,10); // swingarm
+    // twin-shock terlihat + per
+    tube([-0.80,0.44,s*0.11],[-0.44,0.88,s*0.10],0.021,DARKMETAL,bike,10);
+    for(let i=0;i<7;i++){
+      const k=i/6, px=lerp(-0.78,-0.47,k), py=lerp(0.50,0.83,k);
+      const ring=mesh(new THREE.TorusGeometry(0.037,0.009,8,20),PAINT2,px,py,s*0.105,bike);
+      ring.rotation.y=Math.PI/2; ring.rotation.x=0.62;
+    }
+    tube([-0.05,0.36,s*0.15],[-0.05,0.36,s*0.27],0.02,RUBBER,bike,10); // footpeg tengah
+    mesh(box(0.16,0.025,0.05),STEEL,-0.05,0.385,s*0.24,bike);
+  }
+  tube([RX,WR+0.09,0.085],[-0.08,0.46,0.1],0.013,DARKMETAL,bike,8); // rantai atas
+  tube([RX,WR-0.09,0.085],[-0.08,0.30,0.1],0.013,DARKMETAL,bike,8); // rantai bawah
+  // mesin Scorpio: bak, silinder bersirip miring, head, cover samping
+  const crank=mesh(sph(0.5,28),ENGINE,-0.02,0.40,0,bike);crank.scale.set(0.5,0.38,0.33);
+  mesh(box(0.42,0.27,0.29),ENGINE,-0.02,0.40,0,bike);
+  const cylBlock=new THREE.Group();cylBlock.position.set(0.14,0.62,0);cylBlock.rotation.z=-0.22;bike.add(cylBlock);
+  for(let i=0;i<6;i++) mesh(box(0.26,0.022,0.26),DARKMETAL,0,-0.1+i*0.042,0,cylBlock);
+  mesh(box(0.23,0.08,0.23),ENGINE,0,0.16,0,cylBlock);
+  mesh(box(0.18,0.045,0.18),STEEL,0,0.22,0,cylBlock);
+  for(const s of[-1,1]){
+    const cover=mesh(cyl(0.135,0.135,0.045,28),s>0?STAINLESS:ENGINE,-0.08,0.40,s*0.165,bike);
+    cover.rotation.x=Math.PI/2;
+    const cover2=mesh(cyl(0.075,0.075,0.04,22),DARKMETAL,0.14,0.34,s*0.16,bike);
+    cover2.rotation.x=Math.PI/2;
+    for(let i=0;i<6;i++){const a=i/6*Math.PI*2;
+      mesh(sph(0.012,8),STEEL,-0.08+Math.cos(a)*0.105,0.40+Math.sin(a)*0.105,s*0.19,bike);}
+  }
+  mesh(box(0.34,0.24,0.24),M(0x1e2126,0.7),-0.38,0.62,0,bike); // airbox
+  const carb=mesh(cyl(0.055,0.055,0.12,16),STEEL,-0.16,0.66,0.1,bike);carb.rotation.z=Math.PI/2;
+  const skid=mesh(box(0.44,0.025,0.26),STEEL,0.02,0.2,0,bike);skid.rotation.z=0.06; // skid plate
+  // fork + segitiga
+  for(const s of[-1,1]){
+    tube([FX,WR,s*0.065],[0.60,1.06,s*0.065],0.023,CHROME,bike,12);
+    tube([FX,WR,s*0.065],[0.83,0.6,s*0.07],0.034,DARKMETAL,bike,12);
+  }
+  mesh(box(0.1,0.06,0.2),STEEL,0.60,1.05,0,bike);
+  mesh(box(0.09,0.05,0.19),STEEL,0.68,0.88,0,bike);
+  tube([0.56,1.12,0],[0.64,0.98,0],0.035,DARKMETAL,bike,12); // steering head
+  // standar samping (kiri/jauh)
+  tube([-0.18,0.34,-0.14],[-0.34,0.02,-0.34],0.016,STEEL,bike,8);
+  blob(0,0,2.9,1.25,bike,0.01);
+}
+// ---- part standar Scorpio (diganti bertahap) ----
+const stockWheels=new THREE.Group();bike.add(stockWheels);
+{ const f=stockWheel(FX,0.335,0.062),r=stockWheel(RX,0.325,0.075);
+  stockWheels.attach(f);stockWheels.attach(r); }
+const stockTank=new THREE.Group();bike.add(stockTank);
+{
+  const paint=M(0x24365e,0.35,{metalness:0.3});
+  const tank=mesh(sph(0.5,30),paint,0.14,0.94,0,stockTank);tank.scale.set(0.46,0.21,0.21);
+  mesh(cyl(0.035,0.035,0.03,14),CHROME,0.26,1.045,0,stockTank);
+  for(const s of[-1,1]){
+    const shroud=mesh(box(0.34,0.2,0.03),paint,0.34,0.78,s*0.17,stockTank);
+    shroud.rotation.z=-0.25;
+  }
+}
+const stockSeat=new THREE.Group();bike.add(stockSeat);
+{
+  const sm=M(0x2b2320,0.8);
+  mesh(box(0.55,0.1,0.3),sm,-0.38,0.9,0,stockSeat);
+  mesh(box(0.34,0.11,0.28),sm,-0.78,0.97,0,stockSeat);
+  tube([-1.02,0.86,-0.1],[-1.06,1.04,-0.1],0.014,CHROME,stockSeat,8);
+  tube([-1.02,0.86,0.1],[-1.06,1.04,0.1],0.014,CHROME,stockSeat,8);
+  tube([-1.06,1.04,-0.1],[-1.06,1.04,0.1],0.014,CHROME,stockSeat,8);
+  const lamp=mesh(box(0.05,0.09,0.16),M(0xc22e24,0.4),-1.0,0.82,0,stockSeat);
+}
+const stockLamp=new THREE.Group();bike.add(stockLamp);
+{
+  const bucket=mesh(cyl(0.095,0.07,0.14,22),DARKMETAL,0.74,0.98,0,stockLamp);
+  bucket.rotation.z=Math.PI/2-0.15;
+  const lens=mesh(cyl(0.082,0.082,0.02,22),new THREE.MeshBasicMaterial({color:0xffe9b8}),0.81,0.99,0,stockLamp);
+  lens.rotation.z=Math.PI/2-0.15;lens.castShadow=false;
+  const speedo=mesh(cyl(0.055,0.055,0.045,18),DARKMETAL,0.52,1.14,0,stockLamp);
+  speedo.rotation.z=0.7;
+}
+const stockBars=new THREE.Group();bike.add(stockBars);
+{
+  tube([0.58,1.08,0],[0.5,1.14,0],0.024,STEEL,stockBars,10);
+  for(const s of[-1,1]){
+    curveTube([[0.5,1.14,0],[0.46,1.16,s*0.16],[0.38,1.14,s*0.27]],0.017,CHROME,stockBars,18);
+    tube([0.38,1.14,s*0.27],[0.3,1.13,s*0.36],0.028,RUBBER,stockBars,12);
+    tube([0.44,1.15,s*0.18],[0.4,1.32,s*0.24],0.008,STEEL,stockBars,8);
+    const mir=mesh(sph(0.052,16),CHROME,0.39,1.35,s*0.25,stockBars);mir.scale.set(1,1.25,0.35);
+  }
+}
+const stockExhaust=new THREE.Group();bike.add(stockExhaust);
+{
+  curveTube([[0.3,0.56,0.14],[0.34,0.34,0.18],[0.05,0.26,0.2],[-0.4,0.3,0.21]],0.03,STEEL,stockExhaust,28);
+  const muff=mesh(cyl(0.055,0.065,0.55,18),CHROME,-0.68,0.34,0.21,stockExhaust);
+  muff.rotation.z=Math.PI/2-0.06;
+}
+// rem depan standar: cakram + kaliper (dicopot langkah 7 — gag utama)
+const frontBrake=new THREE.Group();bike.add(frontBrake);
+{
+  const disc=mesh(cyl(0.13,0.13,0.014,34),STEEL,FX,WR,0.085,frontBrake);disc.rotation.x=Math.PI/2;
+  for(let i=0;i<10;i++){const a=i/10*Math.PI*2;
+    const hole=mesh(cyl(0.016,0.016,0.018,10),DARKMETAL,FX+Math.cos(a)*0.095,WR+Math.sin(a)*0.095,0.085,frontBrake);
+    hole.rotation.x=Math.PI/2;}
+  const cal=mesh(box(0.1,0.14,0.06),M(0xb03a2a,0.5,{metalness:0.4}),FX-0.1,WR+0.1,0.085,frontBrake);
+  cal.rotation.z=0.5;
+  curveTube([[FX-0.1,WR+0.16,0.085],[0.72,0.8,0.09],[0.56,1.1,0.1]],0.011,RUBBER,frontBrake,20);
+}
+// ---- part tracker (dipasang bertahap) ----
+const trackWheels=new THREE.Group();bike.add(trackWheels);
+{ const f=trackerWheel(FX,true),r=trackerWheel(RX,false);
+  trackWheels.attach(f);trackWheels.attach(r); }
+const trackTank=new THREE.Group();bike.add(trackTank);
+{
+  const tank=mesh(sph(0.5,34),PAINT,0.16,0.94,0,trackTank);tank.scale.set(0.78,0.34,0.3);
+  const knee=mesh(sph(0.5,28),PAINT,-0.12,0.92,0,trackTank);knee.scale.set(0.42,0.28,0.27);
+  mesh(cyl(0.034,0.034,0.032,16),CHROME,0.32,1.09,0,trackTank);
+  // striping balap putih-oranye di sisi + atas
+  for(const s of[-1,1]){
+    const st1=mesh(box(0.5,0.05,0.012),M(0xf6f1e2,0.4),0.16,0.97,s*0.148,trackTank);
+    st1.rotation.z=-0.05;
+    const st2=mesh(box(0.5,0.03,0.012),PAINT2,0.16,0.905,s*0.15,trackTank);
+    st2.rotation.z=-0.05;
+  }
+  const topStripe=mesh(box(0.5,0.014,0.065),M(0xf6f1e2,0.4),0.18,1.105,0,trackTank);
+  topStripe.rotation.z=-0.04;
+}
+const trackSeat=new THREE.Group();bike.add(trackSeat);
+{
+  const sm=M(0x241c18,0.78);
+  const seat=mesh(box(0.62,0.09,0.28),sm,-0.5,0.93,0,trackSeat);seat.rotation.z=0.035;
+  for(let i=0;i<7;i++){
+    const rib=mesh(box(0.02,0.016,0.25),M(0x3a2e26,0.8),-0.76+i*0.085,0.97-i*0.003,0,trackSeat);
+    rib.rotation.z=0.035;
+  }
+  // tail flat tracker meruncing (profil samping diekstrusi)
+  const shape=new THREE.Shape();
+  shape.moveTo(-0.74,0.87);shape.lineTo(-0.74,1.0);shape.lineTo(-1.08,0.975);
+  shape.lineTo(-1.18,0.9);shape.lineTo(-1.12,0.83);shape.lineTo(-0.82,0.845);shape.closePath();
+  const tail=mesh(new THREE.ExtrudeGeometry(shape,{depth:0.24,bevelEnabled:true,bevelThickness:0.015,bevelSize:0.015,bevelSegments:2}),
+    PAINT,0,0,-0.12,trackSeat);
+  const tailStripe=mesh(box(0.34,0.014,0.07),M(0xf6f1e2,0.4),-0.94,0.975,0,trackSeat);
+  tailStripe.rotation.z=-0.07;
+}
+const trackPlates=new THREE.Group();bike.add(trackPlates);
+{
+  const face=new THREE.MeshStandardMaterial({map:plateTex('27'),roughness:0.55});
+  const edge=M(0xf6f1e2,0.6);
+  for(const s of[-1,1]){
+    const plate=mesh(box(0.44,0.33,0.018),[edge,edge,edge,edge,face,face],-0.58,0.6,s*0.175,trackPlates);
+    plate.rotation.z=0.04;
+    tube([-0.45,0.8,s*0.1],[-0.45,0.74,s*0.17],0.011,STEEL,trackPlates,8);
+    tube([-0.78,0.8,s*0.1],[-0.78,0.74,s*0.17],0.011,STEEL,trackPlates,8);
+  }
+  // number plate depan kecil (pengganti lampu besar)
+  const front=mesh(box(0.02,0.36,0.3),[face,face,edge,edge,edge,edge],0.76,1.0,0,trackPlates);
+  front.rotation.z=-0.16;
+  tube([0.66,0.9,0],[0.74,0.94,0],0.012,STEEL,trackPlates,8);
+  // spakbor depan sangat kecil
+  const fender=mesh(new THREE.TorusGeometry(0.4,0.026,10,22,Math.PI*0.34),PAINT,FX,WR,0,trackPlates);
+  fender.scale.z=2.2;fender.rotation.z=Math.PI*0.44;
+}
+const trackBars=new THREE.Group();bike.add(trackBars);
+const grips={};
+{
+  tube([0.58,1.08,-0.05],[0.52,1.19,-0.05],0.022,STEEL,trackBars,10);
+  tube([0.58,1.08,0.05],[0.52,1.19,0.05],0.022,STEEL,trackBars,10);
+  for(const side of['R','L']){
+    const s=side==='R'?1:-1; // kanan motor +Z
+    curveTube([[0.52,1.19,0],[0.5,1.23,s*0.2],[0.44,1.22,s*0.34]],0.018,CHROME,trackBars,22);
+    const center=V(0.385,1.215,s*0.415);
+    const axis=V(-0.55,0,s*0.835).normalize();
+    const gg=new THREE.Group();gg.position.copy(center);trackBars.add(gg);
+    const bx=V(0,1,0).cross(axis).normalize(),by=axis.clone().cross(bx).normalize();
+    const baseQuat=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(bx,by,axis));
+    gg.quaternion.copy(baseQuat);
+    const gripMesh=mesh(cyl(0.032,0.032,0.17,20),RUBBER,0,0,0,gg);gripMesh.rotation.x=Math.PI/2;
+    for(let i=0;i<6;i++) mesh(new THREE.TorusGeometry(0.033,0.006,8,20),M(0x33353a,0.9),0,0,-0.062+i*0.025,gg);
+    const capEnd=mesh(sph(0.035,14),PAINT2,0,0,0.09,gg);capEnd.scale.set(1,1,0.6);
+    grips[side]={center,axis,group:gg,baseQuat};
+    if(side==='L'){ // tuas kopling kiri saja — kanan TIDAK ada tuas rem depan
+      tube([0.46,1.2,-0.33],[0.56,1.16,-0.42],0.008,STEEL,trackBars,8);
+      mesh(box(0.07,0.05,0.06),DARKMETAL,0.45,1.21,-0.32,trackBars);
+    }else{
+      mesh(box(0.07,0.05,0.06),DARKMETAL,0.45,1.21,0.32,trackBars); // rumah gas, tanpa master rem
+      const kill=mesh(box(0.03,0.02,0.03),M(0xc22e24,0.5),0.45,1.245,0.32,trackBars);
+    }
+  }
+  // crossbar + pad
+  tube([0.505,1.225,-0.19],[0.505,1.225,0.19],0.013,CHROME,trackBars,10);
+  const pad=mesh(cap(0.042,0.16),PAINT,0.505,1.225,0,trackBars);
+  pad.rotation.x=Math.PI/2;
+  const padStripe=mesh(cyl(0.044,0.044,0.05,16),M(0xf6f1e2,0.5),0.505,1.225,0,trackBars);
+  padStripe.rotation.x=Math.PI/2;
+}
+const trackExhaust=new THREE.Group();bike.add(trackExhaust);
+{
+  // knalpot tinggi stainless sisi kanan, naik ke belakang
+  curveTube([[0.3,0.58,0.15],[0.36,0.36,0.2],[0.12,0.3,0.23],[-0.18,0.46,0.25],[-0.34,0.71,0.26]],
+    0.032,STAINLESS,trackExhaust,40);
+  const muff=mesh(cyl(0.052,0.068,0.72,22),STAINLESS,-0.68,0.83,0.26,trackExhaust);
+  muff.rotation.z=Math.PI/2-0.16;
+  const tip=mesh(cyl(0.042,0.042,0.03,18),M(0x14100c,0.8),-1.035,0.888,0.26,trackExhaust);
+  tip.rotation.z=Math.PI/2-0.16;
+  for(let i=0;i<6;i++){ // lubang heat-shield
+    const hole=mesh(cyl(0.011,0.011,0.012,10),DARKMETAL,-0.45-i*0.09,0.785+i*0.0145,0.325,trackExhaust);
+    hole.rotation.x=Math.PI/2;
+  }
+  tube([-0.62,0.89,0.24],[-0.52,0.94,0.1],0.012,STEEL,trackExhaust,8); // bracket
+}
+// asap knalpot deterministik
+const puffTex=canvasTex(128,128,g=>{
+  const gr=g.createRadialGradient(64,64,4,64,64,62);
+  gr.addColorStop(0,'rgba(235,230,222,.7)');gr.addColorStop(1,'rgba(235,230,222,0)');
+  g.fillStyle=gr;g.fillRect(0,0,128,128);
+});
+const puffs=[];
+for(let i=0;i<7;i++){
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:puffTex,transparent:true,opacity:0,depthWrite:false}));
+  sp.position.set(-1.1,0.85,0.26);bike.add(sp);puffs.push(sp);
+}
+const gripWorld=side=>{bike.updateMatrixWorld(true);return bike.localToWorld(grips[side].center.clone());};
+
+// ---------- tahapan building ----------
+const STEPS=[
+ {label:'1. BAN 19" SAMA BESAR D/B',
+  part:trackWheels,old:stockWheels,from:V(0,1.7,0.4),out:V(0,-0.15,1.5),target:V(FX,0.72,0.2)},
+ {label:'2. TANGKI RAMPING',
+  part:trackTank,old:stockTank,from:V(-0.6,1.5,0.8),out:V(0.4,1.2,0.6),target:V(0.16,0.95,0.15)},
+ {label:'3. JOK + TAIL FLAT TRACKER',
+  part:trackSeat,old:stockSeat,from:V(-0.8,1.4,0.7),out:V(-0.5,1.1,0.7),target:V(-0.6,0.95,0.15)},
+ {label:'4. NUMBER PLATE SAMPING',
+  part:trackPlates,old:stockLamp,from:V(1.2,0.9,0.9),out:V(0.7,1.2,0.5),target:V(-0.6,0.8,0.2)},
+ {label:'5. SETANG LEBAR',
+  part:trackBars,old:stockBars,from:V(0.4,1.6,0.7),out:V(0.3,1.2,0.7),target:V(0.45,1.22,0.3)},
+ {label:'6. KNALPOT TINGGI',
+  part:trackExhaust,old:stockExhaust,from:V(0.9,-0.1,1.1),out:V(0.2,-0.25,1.2),target:V(-0.68,0.78,0.26)},
+ {label:'7. TANPA REM DEPAN (KHUSUS SIRKUIT TANAH)',
+  part:null,old:null,from:V(0,0,0),out:V(0,0,0),target:V(FX,0.72,0.1)},
+];
+function applyBuild(ks){ // ks[0..6] progres tiap langkah 0..1
+  STEPS.forEach((st,i)=>{
+    const k=easeIO(ks[i]);
+    if(st.part){
+      st.part.visible=ks[i]>0.001;
+      st.part.position.copy(st.from).multiplyScalar(1-k);
+      st.part.rotation.z=(1-k)*0.12;
+    }
+    if(st.old){
+      st.old.visible=ks[i]<0.985;
+      st.old.position.copy(st.out).multiplyScalar(k);
+      st.old.rotation.z=k*0.18;
+    }
+  });
+  const kb=easeIO(ks[6]); // cakram+kaliper terbang ke tong
+  frontBrake.visible=ks[6]<0.985;
+  frontBrake.position.set(0.93*kb,0.35*Math.sin(kb*Math.PI)+0.1*kb,-0.62*kb);
+  frontBrake.rotation.z=kb*2.4; frontBrake.rotation.x=kb*1.2;
+}
+const ALL_BUILT=[1,1,1,1,1,1,1], ALL_STOCK=[0,0,0,0,0,0,0];
+const STEP_DUR=Array(7).fill(40/7); // building 40 dtk (15-55), 7 langkah x 5,714 dtk = beat audio
+
+
+// ---------- dialog final = audio final persis (rekonsiliasi 85 dtk) ----------
+// [mulai, selesai, pembicara, teks] disalin persis dari audio/schedule.json
+// (25 line TTS tempo natural, atempo 1.0); karaoke per kata berbobot panjang
+// kata, sejalan bobot \k di audio/subtitle-karaoke.srt. Suara = kebenaran tempo.
+const DIALOG=[
+ [0.35,2.281,'Ucok','Bang! Rem depannya ilang!'],
+ [2.631,4.62,'Udin','Emang sengaja dicopot, Cok.'],
+ [5.4,8.877,'Udin','Hari ini: flat tracker. Bahannya Scorpio.'],
+ [9.227,10.89,'Ucok','Kenapa bukan Thunder gue?'],
+ [11.24,14.789,'Udin','Thunder lu udah British. Scorpio 225 aja.'],
+ [15.4,20.022,'Udin','Ban sama besar, 19 inci. Di tanah ikut narik.'],
+ [21.1,24.812,'Udin','Tangki ramping, biar badan lu gampang geser pas belok.'],
+ [26.8,31.01,'Udin','Jok sama tail-nya satu set. Rata, khas flat tracker.'],
+ [32.5,34.889,'Ucok','Number plate-nya 27, Bang?'],
+ [35.239,37.343,'Udin','Ciri motor balap tanah.'],
+ [38.2,42.95,'Udin','Setang lebar, duduk tegak. Buat ngelawan pas motornya sliding.'],
+ [43.9,46.883,'Udin','Knalpot naik ke atas, jauh dari tanah.'],
+ [49.6,51.44,'Ucok','Rem depannya beneran dicopot?'],
+ [51.9,55.178,'Udin','Khusus sirkuit tanah. Ngeremnya sliding.'],
+ [55.528,57.44,'Ucok','Di jalan raya boleh nggak, Bang?'],
+ [57.79,61.28,'Udin','Nggak boleh. Di jalan raya rem depan wajib!'],
+ [61.63,63.165,'Ucok','Oke, gue coba gasnya!'],
+ [63.515,65.238,'Udin','Pelan-pelan, Cok!'],
+ [65.588,68.06,'Ucok','Wuuush! Kaki turun, motor miring!'],
+ [68.41,71.507,'Udin','Itu sliding. Rem belakang yang kerja.'],
+ [71.857,74.532,'Udin','Flat tracker jadi. Siap sliding!'],
+ [74.882,76.382,'Ucok','Aliran berikutnya apa, Bang?'],
+ [76.732,79.221,'Udin','Request aliran berikutnya di komen ya!'],
+ [79.571,81.037,'Ucok','Gas, komen sekarang!'],
+ [81.387,83.431,'Udin','Follow Bengkel Budget Napas!'],
+];
+const DUR=85; // durasi final tunggal scene = audio (85,000 dtk)
+let _subKey='';
+function renderDialog(t){
+  const cue=DIALOG.find(c=>t>=c[0]&&t<c[1]);
+  const el=$('sub');
+  if(!cue){el.style.display='none';_subKey='';return false;}
+  const words=cue[3].split(' ');
+  const weights=words.map(w=>w.length+1), total=weights.reduce((a,b)=>a+b,0);
+  const k=clamp((t-cue[0])/(cue[1]-cue[0]))*total;
+  let acc=0,on=-1;
+  for(let i=0;i<words.length;i++){acc+=weights[i];if(k>=acc-weights[i])on=i;}
+  const key=cue[0]+'|'+on;
+  el.style.display='block';
+  if(key!==_subKey){_subKey=key;
+    el.firstElementChild.innerHTML=`<span class="w on">${cue[2]}:</span> `+words.map((w,i)=>
+      `<span class="w${i<=on?' on':''}">${w}</span>`).join(' ');}
+  return true;
+}
+
+// ---------- pose helpers ----------
+let contacts=[];
+function addContact(name,a,b,tol=0.14){contacts.push({name,a:a.toArray(),b:b.toArray(),tolerance:tol});}
+function gripArm(ch,side,throttle=0,pose=HAND_POSES.grip,contact=true){
+  const s=side==='R'?1:-1, grip=grips[side];
+  const ang=side==='R'?throttle:0;
+  const rotQ=new THREE.Quaternion().setFromAxisAngle(grip.axis,ang);
+  grip.group.quaternion.copy(rotQ).multiply(grip.baseQuat);
+  let dirY=V(0.88,-0.42,s*0.22).normalize();
+  let dirZ=V(0.42,0.9,-s*0.1).normalize();
+  let wristLocal=grip.center.clone().addScaledVector(dirY,-0.05).addScaledVector(dirZ,0.038);
+  if(ang!==0){
+    dirY=dirY.clone().applyQuaternion(rotQ);
+    dirZ=dirZ.clone().applyQuaternion(rotQ);
+    wristLocal=grip.center.clone().add(wristLocal.clone().sub(grip.center).applyQuaternion(rotQ));
+  }
+  bike.updateMatrixWorld(true);
+  const wrist=bike.localToWorld(wristLocal);
+  const bq=bike.getWorldQuaternion(new THREE.Quaternion());
+  ch.setArm(side,wrist,dirY.applyQuaternion(bq),dirZ.applyQuaternion(bq),pose,V(-0.55,-1,s*0.55));
+  if(contact)addContact(ch===ucok?'ucok-hand-grip-'+side:'udin-hand-grip-'+side,ch.lastWrist[side],gripWorld(side),0.19);
+  return ch.lastWrist[side];
+}
+function reachArm(ch,side,target,pose=HAND_POSES.open,palm=V(0,0.2,1)){
+  const S=ch.shoulderWorld(side);
+  const dirY=target.clone().sub(S).normalize();
+  const wrist=target.clone().addScaledVector(dirY,-0.1);
+  const sgn=side==='R'?-1:1;
+  ch.setArm(side,wrist,dirY,palm,pose,localDir(ch,sgn*0.8,-1,-0.4));
+  return ch.lastWrist[side];
+}
+function setOverlay(o={},t=0){
+  const show=(id,txt)=>{const el=$(id);el.style.display=txt?'block':'none';
+    if(txt&&el.firstElementChild)el.firstElementChild.textContent=txt;};
+  show('label',o.label); show('callout',o.callout);
+  if(o.label)$('label').style.fontSize=((o.label.length>26?40:58)*u)+'px';
+  if(o.sub){_subKey='';show('sub',o.sub);}
+  else if(!renderDialog(t))$('sub').style.display='none';
+  $('badge').style.display=o.cover?'block':'none';
+  $('title').style.display=(o.cover||o.title)?'block':'none';
+  $('subtitle').style.display=o.cover?'block':'none';
+  if(o.title&&!o.cover)$('title').style.top='5%'; else $('title').style.top='7.5%';
+}
+function camTo(pos,look,fov=44){
+  camera.fov=fov;camera.updateProjectionMatrix();
+  camera.position.copy(pos);camera.lookAt(look);
+}
+function seatedUcok(throttle,lean,footDown,t){
+  ucok.root.position.set(-0.08+bike.position.x,0.04-0.14*footDown,0);
+  ucok.root.rotation.set(0,Math.PI/2,0);
+  ucok.torso.rotation.set(0.34+lean*0.1,0,0);
+  ucok.headG.rotation.set(track([[0,0.3],[1,0.08]],clamp(t,0,1)),0,0);
+  bike.updateMatrixWorld(true);
+  const pegR=bike.localToWorld(V(-0.05,0.37,0.27));
+  const pegL=bike.localToWorld(V(-0.05,0.37,-0.27));
+  ucok.setLeg('R',pegR,Math.PI/2);
+  if(footDown>0.001){
+    const down=V(-0.28+bike.position.x,0.1,0.52);
+    ucok.setLeg('L',lerpV(pegL,down,easeIO(footDown)),lerp(Math.PI/2,Math.PI/2-0.5,footDown),-0.45*footDown);
+  }else ucok.setLeg('L',pegL,Math.PI/2);
+  gripArm(ucok,'R',throttle);
+  gripArm(ucok,'L',0);
+}
+function heroPose(cover){
+  bike.position.set(cover?-0.34:-0.08,0,0);bike.rotation.set(0,0,0);
+  applyBuild(ALL_BUILT);
+  // Ucok kiri, tangan di tail
+  ucok.setVisible(!cover);
+  if(!cover){
+    ucok.root.position.set(-1.18,0,0.3);ucok.root.rotation.set(0,0.55,0);
+    ucok.torso.rotation.set(0.06,0.12,0);ucok.headG.rotation.set(-0.04,-0.25,0);
+    standLegs(ucok,-1.18,0.3,0.55,0.18,0.06);
+    const tail=bike.localToWorld(V(-1.02,0.94,0.1));
+    const w=reachArm(ucok,'R',tail,HAND_POSES.open,V(0,1,0.3));
+    addContact('ucok-hand-tail',w,tail,0.15);
+    // tangan kiri thumbs-up ke kamera
+    const up=localPoint(ucok,0.42,1.42,0.34);
+    ucok.setArm('L',up,localDir(ucok,0.15,1,0.25),localDir(ucok,0,0,1),
+      HAND_POSES.thumbsUp,localDir(ucok,0.9,-0.7,-0.4));
+  }
+  // Bang Udin kanan, satu tangan di grip / cover: presentasi
+  udin.setVisible(true);
+  const ux=cover?1.02:1.08,uz=0.32;
+  udin.root.position.set(ux,0,uz);udin.root.rotation.set(0,-0.5,0);
+  udin.torso.rotation.set(0.03,-0.1,0);udin.headG.rotation.set(-0.03,0.28,0);
+  standLegs(udin,ux,uz,-0.5,0.2,0.05);
+  if(cover){
+    const present=V(0.72,1.28,0.62);
+    reachArm(udin,'R',present,HAND_POSES.open,V(-0.3,0.4,1));
+    hipArm(udin,'L');
+  }else{
+    const gw=gripWorld('R');
+    const w=reachArm(udin,'R',gw,HAND_POSES.grip,V(0.3,0.9,0.3));
+    addContact('udin-hand-grip-R',w,gw,0.16);
+    hipArm(udin,'L');
+  }
+}
+
+// ---------- timeline 85 detik (hook 0-5, bahan 5-15, building 15-55,
+// naik/gas/sliding 55-70, hero 70-85) = beat schedule audio ----------
+function setTime(rawT){
+  let t=clamp(rawT,0,DUR);
+  contacts=[];
+  puffs.forEach(sp=>sp.material.opacity=0);
+  grips.R.group.quaternion.copy(grips.R.baseQuat);
+  grips.L.group.quaternion.copy(grips.L.baseQuat);
+  if(MODE==='hero'||MODE==='cover'){
+    heroPose(MODE==='cover');
+    const ang=MODE==='cover'?0.3:0.38, dist=MODE==='cover'?7.0:7.3;
+    camTo(V(Math.sin(ang)*dist,1.78,Math.cos(ang)*dist),V(-0.05,1.14,0),44);
+    setOverlay(MODE==='cover'?{cover:true}:{});
+  }else if(MODE==='detail'){
+    heroPose(false);
+    ucok.setVisible(false);udin.setVisible(false);
+    // Udin geser ke belakang-kanan, menunjuk hub depan polos (tidak menutupi roda)
+    udin.root.position.set(1.48,0,-0.2);udin.root.rotation.set(0,-0.95,0);
+    udin.torso.rotation.set(0.22,-0.2,0);udin.headG.rotation.set(0.35,0.1,0);
+    standLegs(udin,1.48,-0.2,-0.95,0.2,0.08);
+    const hub=bike.localToWorld(V(FX,WR,0.12));
+    reachArm(udin,'R',hub.clone().add(V(0.28,0.3,0.22)),HAND_POSES.point,V(0,-0.6,0.8));
+    hipArm(udin,'L');
+    camTo(V(2.45,1.28,4.7),V(0.05,0.82,0),46);
+    setOverlay({callout:'HUB DEPAN POLOS — REMNYA NGGAK ADA!',
+      sub:'Ban 19" sama besar · plate 27 · knalpot tinggi'});
+  }else if(t<5){ // HOOK: Ucok panik cari rem
+    bike.position.set(-0.1,0,0);bike.rotation.set(0,0,0);
+    applyBuild(ALL_BUILT);
+    seatedUcok(0,0,0,t/5);
+    // tangan kanan meremas udara di tempat tuas rem seharusnya
+    const squeeze=0.5+0.5*Math.sin(t*7);
+    const gw=gripWorld('R');
+    const wrist=gw.clone().add(V(0.16,0.1+0.05*squeeze,0.05));
+    ucok.setArm('R',wrist,V(0.7,-0.5,0.3),V(0.3,0.9,0.2),
+      lerpHandPose(HAND_POSES.open,HAND_POSES.fist,squeeze),V(-0.5,-1,0.5));
+    ucok.headG.rotation.set(0.55+0.12*Math.sin(t*3.2),0.25,0); // menatap hub depan
+    ucok.torso.rotation.x=0.42;
+    udin.setVisible(true);ucok.setVisible(true);
+    udin.root.position.set(1.62,0,0.28);udin.root.rotation.set(0,-0.85,0);
+    udin.torso.rotation.set(0.14,-0.15,0);udin.headG.rotation.set(0.3,0.2,0);
+    standLegs(udin,1.62,0.28,-0.85,0.2,0.08);
+    reachArm(udin,'R',bike.localToWorld(V(0.5,1.18,0.3)),
+      HAND_POSES.point,V(0,-0.7,0.7));
+    hipArm(udin,'L');
+    const k=easeIO(seg(t,0,5));
+    camTo(lerpV(V(2.9,1.7,5.5),V(2.55,1.5,4.9),k),V(0.05,0.95,0),44);
+    setOverlay({label:'REM DEPAN GUE MANA?!'},t);
+  }else if(t<15){ // bahan Scorpio (5-15)
+    const roll=easeIO(seg(t,5,8.2));
+    bike.position.set(lerp(-2.3,-0.15,roll),0,0);bike.rotation.set(0,0,0);
+    applyBuild(ALL_STOCK);
+    ucok.setVisible(true);udin.setVisible(true);
+    const pushX=bike.position.x-1.35;
+    const settle=easeIO(seg(t,8.2,9.3));
+    ucok.root.position.set(lerp(pushX,-1.5,settle),
+      Math.abs(Math.sin(t*5))*0.02*(1-roll),lerp(0.3,0.62,settle));
+    ucok.root.rotation.set(0,Math.PI/2-0.35*seg(t,8.2,9.3),0);
+    ucok.torso.rotation.set(lerp(0.4,0.08,seg(t,8.2,9.3)),0,0);
+    ucok.headG.rotation.set(0.15,0,0);
+    const step=Math.sin(t*5)*0.16*(1-roll);
+    standLegs(ucok,ucok.root.position.x,ucok.root.position.z,ucok.root.rotation.y,0.17,step*(1-settle));
+    if(roll<0.98){
+      reachArm(ucok,'R',bike.localToWorld(V(-0.95,0.95,0.12)),HAND_POSES.open,V(0,0.6,0.8));
+      reachArm(ucok,'L',bike.localToWorld(V(-0.95,0.95,-0.05)),HAND_POSES.open,V(0,0.6,0.8));
+    }else{relaxedArm(ucok,'R');relaxedArm(ucok,'L');}
+    udin.root.position.set(1.02,0,0.62);udin.root.rotation.set(0,-0.7,0);
+    const crouch=seg(t,11,12)*(1-seg(t,14,14.8));
+    udin.root.position.y=-0.3*crouch;
+    udin.torso.rotation.set(0.1+0.42*crouch,-0.1,0);
+    udin.headG.rotation.set(0.25*crouch,0.15,0);
+    standLegs(udin,1.02,0.62,-0.7,0.22,0.1);
+    reachArm(udin,'R',bike.localToWorld(V(0.05,0.8,0.22)),HAND_POSES.point,V(0,-0.5,0.85));
+    hipArm(udin,'L');
+    camTo(V(2.2,1.6,5.2),V(-0.1,0.95,0),44);
+    setOverlay({label:t<11?'BAHAN: SCORPIO':'RANGKA TWIN-SHOCK + MESIN 225'},t);
+  }else if(t<55){ // BUILDING 7 langkah berlabel (15-55)
+    const lt=t-15; let idx=0,acc=0;
+    while(idx<6&&lt>=acc+STEP_DUR[idx]){acc+=STEP_DUR[idx];idx++;}
+    const st=lt-acc;
+    const ks=STEPS.map((_,i)=>i<idx?1:i>idx?0:seg(st,1.1,3.6));
+    bike.position.set(-0.15,0,0);bike.rotation.set(0,0,0);
+    applyBuild(ks);
+    ucok.setVisible(true);udin.setVisible(true);
+    // Bang Udin dekat target langkah ini: antisipasi -> pasang -> presentasi
+    const target=bike.localToWorld(STEPS[idx].target.clone());
+    const ux=clamp(target.x+0.32,-1.05,1.15),uz=0.52;
+    const reachK=easeIO(seg(st,0.5,1.6))*(1-easeIO(seg(st,STEP_DUR[idx]-1.6,STEP_DUR[idx]-0.2)));
+    const crouchK=clamp(1.05-target.y)*reachK;
+    udin.root.position.set(ux,-0.38*crouchK,uz);udin.root.rotation.set(0,-0.72,0);
+    udin.torso.rotation.set(0.06+0.44*reachK,-0.18*reachK,0);
+    udin.headG.rotation.set(0.3*reachK,0.1,0);
+    standLegs(udin,ux,uz,-0.72,0.2,0.07);
+    const present=V(ux-0.25,1.5,0.95);
+    const handT=lerpV(present,target,reachK);
+    const wristU=reachArm(udin,'R',handT,reachK>0.5?HAND_POSES.tool:HAND_POSES.open,V(-0.2,0.5,0.85));
+    if(reachK>0.92)addContact('udin-hand-part',wristU,target,0.2);
+    hipArm(udin,'L');
+    // Ucok kiri: reaksi bergantian (kaget / thumbs-up / pegang helm)
+    ucok.root.position.set(-1.12,idx%2?Math.abs(Math.sin(st*3))*0.03:0,0.62);
+    ucok.root.rotation.set(0,0.68,0);
+    ucok.torso.rotation.set(0.08,0.15,0);
+    ucok.headG.rotation.set(idx===6?0.35:-0.05,0.3,0);
+    standLegs(ucok,-1.12,0.62,0.68,0.18,0.05);
+    if(idx===6){ // panik pegang helm
+      reachArm(ucok,'R',localPoint(ucok,-0.16,1.72,0.1),HAND_POSES.panic,V(0,0,1));
+      reachArm(ucok,'L',localPoint(ucok,0.16,1.72,0.1),HAND_POSES.panic,V(0,0,1));
+    }else if(idx%2===0){
+      const up=localPoint(ucok,0.4,1.45,0.32);
+      ucok.setArm('L',up,localDir(ucok,0.15,1,0.25),localDir(ucok,0,0,1),
+        HAND_POSES.thumbsUp,localDir(ucok,0.9,-0.7,-0.4));
+      relaxedArm(ucok,'R');
+    }else{
+      reachArm(ucok,'R',target.clone().add(V(-0.3,0.25,0.3)),HAND_POSES.point,V(0,-0.6,0.8));
+      relaxedArm(ucok,'L');
+    }
+    const angles=[0.5,0.28,0.42,0.18,0.55,0.3,0.62];
+    const a=idx===6?0.42:angles[idx], r=6.7;
+    camTo(V(Math.sin(a)*r,1.55,Math.cos(a)*r),V(-0.15,0.92,0),44);
+    setOverlay({label:STEPS[idx].label},t);
+  }else if(t<70){ // Ucok naik, gas, pose sliding (55-70)
+    const lt=t-55;
+    const lean=easeIO(seg(lt,10,12.5))*0.36;
+    const vib=(lt>6.3&&lt<10)?0.006*Math.sin(t*90)*seg(lt,6.3,7):0;
+    bike.position.set(-0.1,vib,0);bike.rotation.set(lean,0,0);
+    applyBuild(ALL_BUILT);
+    ucok.setVisible(true);udin.setVisible(true);
+    const throttle=track([[0,0],[6.3,0],[6.9,0.55],[7.6,0.55],[8.1,0],[8.5,0],[9.0,0.7],[9.7,0.7],[10,0.15],[15,0.3]],lt);
+    if(lt<5){ // mounting: antisipasi, kaki ayun, duduk
+      const k=easeIO(seg(lt,1,4.2));
+      const sx=lerp(-0.4,-0.18,k), sz=lerp(0.8,0,k);
+      ucok.root.position.set(sx,Math.sin(k*Math.PI)*0.16+0.04*k,sz);
+      ucok.root.rotation.set(0,lerp(0.5,Math.PI/2,k),0);
+      ucok.torso.rotation.set(lerp(0.05,0.34,k),0,0);
+      ucok.headG.rotation.set(0.15,0,0);
+      const footSwing=lerpV(V(-0.75,0,1.05),bike.localToWorld(V(-0.05,0.37,-0.27)),k);
+      footSwing.y+=Math.sin(k*Math.PI)*0.55;
+      ucok.setLeg('L',footSwing,Math.PI/2);
+      ucok.setLeg('R',lerpV(V(-0.35,0,0.85),bike.localToWorld(V(-0.05,0.37,0.27)),k),Math.PI/2);
+      gripArm(ucok,'R',0,HAND_POSES.grip,k>0.55);
+      if(k>0.85)gripArm(ucok,'L',0);
+      else reachArm(ucok,'L',bike.localToWorld(V(-0.55,0.98,0.18)),HAND_POSES.open,V(0,1,0.3));
+    }else{
+      seatedUcok(throttle,lean/0.3,easeIO(seg(lt,10,12)),1);
+      ucok.root.rotation.x=lean*0.55; // badan ikut miring, kepala tetap lihat depan
+      ucok.headG.rotation.set(0.02,-0.35*seg(lt,10,13),0);
+    }
+    // Bang Udin menahan tail saat sliding, sebelumnya jempol
+    const holdK=easeIO(seg(lt,9.5,11));
+    udin.root.position.set(lerp(1.25,-1.38,holdK),-0.14*holdK,lerp(0.6,0.5,holdK));
+    udin.root.rotation.set(0,lerp(-0.6,1.05,holdK),0);
+    udin.torso.rotation.set(0.08+0.22*holdK,0,0);
+    udin.headG.rotation.set(0.1,-0.2*holdK,0);
+    standLegs(udin,udin.root.position.x,udin.root.position.z,udin.root.rotation.y,0.21,0.1);
+    if(holdK>0.5){
+      const tail=bike.localToWorld(V(-1.05,0.92,0.12));
+      const w=reachArm(udin,'R',tail,HAND_POSES.grip,V(0,0.8,0.6));
+      if(holdK>0.85)addContact('udin-hand-tail',w,tail,0.2);
+      reachArm(udin,'L',bike.localToWorld(V(-0.98,0.9,0.14)),HAND_POSES.open,V(0,0.8,0.6));
+    }else{
+      const up=localPoint(udin,-0.42,1.5,0.32);
+      udin.setArm('R',up,localDir(udin,-0.15,1,0.25),localDir(udin,0,0,1),
+        HAND_POSES.thumbsUp,localDir(udin,-0.9,-0.7,-0.4));
+      hipArm(udin,'L');
+    }
+    const rev=clamp(throttle/0.7);
+    puffs.forEach((sp,i)=>{
+      const ph=((t*1.5+i/7)%1);
+      sp.material.opacity=(rev>0.2?0.5:0)*(1-ph);
+      const sc=0.15+ph*0.5;sp.scale.set(sc,sc,1);
+      sp.position.set(-1.12-ph*0.6,0.86+ph*0.25,0.26);
+    });
+    const a=lt<10?0.45:0.3, r=lt<10?5.6:6.9;
+    camTo(V(Math.sin(a)*r,1.55,Math.cos(a)*r),V(-0.25,0.95,0),44);
+    setOverlay({label:lt<5?'UCOK NAIK':lt<6.5?'REM DEPAN WAJIB DI JALAN!':lt<10?'GAS! KNALPOT TINGGI BUNYI':'POSE SLIDING!'},t);
+  }else{ // HERO orbit + judul (70-85)
+    heroPose(false);
+    const k=easeIO(seg(t,70,85));
+    const ang=lerp(-0.18,0.42,k);
+    camTo(V(Math.sin(ang)*6.7,lerp(1.5,1.78,k),Math.cos(ang)*6.7),V(-0.05,1.1,0),44);
+    // label mengikuti dialog: sliding selesai 71,507; 'Flat tracker jadi' 71,857;
+    // judul tampil saat CTA (dialog tetap jalan); tagline setelah dialog terakhir 83,431
+    setOverlay(t>=83.5?{title:true,sub:'Motor tanah, remnya nyali.'}
+              :t>=74.882?{title:true}
+              :t>=71.857?{label:'FLAT TRACKER JADI'}
+              :{label:'POSE SLIDING!'},t);
+  }
+  blink(udin,t);blink(ucok,t+1.1);
+  scene.updateMatrixWorld(true);
+  renderer.render(scene,camera);
+  return t;
+}
+
+// ---------- probe Guardian ----------
+function probe(){
+  const pts={
+    gripR:gripWorld('R'),gripL:gripWorld('L'),
+    frontHub:bike.localToWorld(V(FX,WR,0)),
+    rearHub:bike.localToWorld(V(RX,WR,0)),
+    udinHandR:udin.lastWrist.R||V(0,0,0),udinHandL:udin.lastWrist.L||V(0,0,0),
+    ucokHandR:ucok.lastWrist.R||V(0,0,0),ucokHandL:ucok.lastWrist.L||V(0,0,0),
+  };
+  const points=Object.entries(pts).map(([name,v])=>({name,position:v.toArray()}));
+  const segments=[],floor=[];
+  for(const [who,ch] of [['udin',udin],['ucok',ucok]]){
+    const lens={armR:[ch.L1,ch.L2],armL:[ch.L1,ch.L2],legR:[ch.T1,ch.T2],legL:[ch.T1,ch.T2]};
+    for(const [name,arr] of Object.entries(ch.segPts)){
+      const [l1,l2]=lens[name];
+      segments.push({name:who+'-'+name+'-1',a:arr[0].toArray(),b:arr[1].toArray(),length:l1,tolerance:0.02});
+      segments.push({name:who+'-'+name+'-2',a:arr[1].toArray(),b:arr[2].toArray(),length:l2,tolerance:0.06});
+    }
+    for(const side of['R','L']){
+      const leg=side==='R'?ch.legR:ch.legL;
+      if(ch.root.visible)floor.push({name:who+'-shoe'+side,
+        position:leg.shoeG.position.toArray(),minY:-0.02});
+    }
+  }
+  return {points,contacts,segments,floor};
+}
+
+// ---------- kontrak Render Studio V4 ----------
+window.__renderScene={THREE,renderer,scene,camera,key,fill,rim,hemi,configureEffects};
+window.__studioV4={camera:true,duration:DUR,dialog:DIALOG,probe:()=>probe(),prepare:()=>{setTime(0);return true;}};
+window.setTime=setTime;
+setTime(MODE?85:0);
+window.__ready=true;
+if(!Q.has('render')&&!MODE){
+  const t0=performance.now();
+  const loop=now=>{setTime(((now-t0)/1000)%DUR);requestAnimationFrame(loop);};
+  requestAnimationFrame(loop);
+}
+</script>
+</body></html>
