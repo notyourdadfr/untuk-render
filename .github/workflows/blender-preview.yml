@@ -1,0 +1,174 @@
+name: Muse - Blender Preview QA
+run-name: Blender preview ${{ inputs.job_id }}
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: Unique shot/job ID for tracking
+        required: true
+        type: string
+        default: smoke-001
+      scene:
+        description: Tracked .blend under scenes/ (or SMOKE for built-in test)
+        required: true
+        type: string
+        default: SMOKE
+      start:
+        description: First frame
+        required: true
+        type: string
+        default: '1'
+      frames:
+        description: Number of consecutive frames
+        type: choice
+        options: ['1', '6', '12']
+        default: '6'
+      quality:
+        description: Maximum output size (portrait; preserves scene aspect)
+        type: choice
+        options: ['360x640', '540x960']
+        default: '360x640'
+permissions:
+  contents: read
+concurrency:
+  group: muse-blender-preview
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      JOB_ID: ${{ inputs.job_id }}
+      SCENE: ${{ inputs.scene }}
+      START: ${{ inputs.start }}
+      FRAMES: ${{ inputs.frames }}
+      QUALITY: ${{ inputs.quality }}
+      BLENDER_VERSION: '4.5.0'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Validate request
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, re, subprocess
+          job, scene, start, count, quality = (os.environ[k] for k in ('JOB_ID','SCENE','START','FRAMES','QUALITY'))
+          assert re.fullmatch(r'[A-Za-z0-9_-]{1,64}', job), 'Invalid job ID'
+          assert re.fullmatch(r'[0-9]{1,6}', start) and int(start)>=1, 'Invalid first frame'
+          assert count in ('1','6','12') and quality in ('360x640','540x960'), 'Invalid preview settings'
+          if scene != 'SMOKE':
+              p = pathlib.Path(scene)
+              assert not p.is_absolute() and '..' not in p.parts and p.parts[0]=='scenes' and p.suffix.lower()=='.blend', 'Use scenes/shot.blend'
+              assert p.is_file() and p.resolve().is_relative_to(pathlib.Path('scenes').resolve()), 'Missing or unsafe scene'
+              subprocess.run(['git','ls-files','--error-unmatch','--',scene], check=True)
+          PY
+      - name: Install Blender and FFmpeg
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          base="https://download.blender.org/release/Blender4.5"
+          file="blender-${BLENDER_VERSION}-linux-x64.tar.xz"
+          mkdir -p "$RUNNER_TEMP/blender"
+          cd "$RUNNER_TEMP/blender"
+          curl -fLsS --retry 2 --max-time 240 "$base/$file" -o "$file"
+          curl -fLsS --retry 2 --max-time 30 "$base/blender-${BLENDER_VERSION}.sha256" -o checksums
+          grep -F "$file" checksums | sha256sum -c -
+          tar -xf "$file" --strip-components=1
+          echo "$PWD" >> "$GITHUB_PATH"
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
+      - name: Render smoke test or repository scene
+        timeout-minutes: 9
+        run: |
+          set -euo pipefail
+          mkdir -p preview-output
+          cat > "$RUNNER_TEMP/muse_preview.py" <<'PY'
+          import bpy, os, math, json, pathlib
+          from mathutils import Vector
+          out = pathlib.Path("preview-output").resolve()
+          first, count = int(os.environ["START"]), int(os.environ["FRAMES"])
+          if os.environ["SCENE"] == "SMOKE":
+              bpy.ops.wm.read_factory_settings(use_empty=True)
+              bpy.ops.mesh.primitive_cube_add(size=1.6, location=(0,0,1))
+              cube=bpy.context.object
+              mat=bpy.data.materials.new("Copper"); mat.diffuse_color=(0.65,0.18,0.06,1)
+              cube.data.materials.append(mat)
+              bevel=cube.modifiers.new("Edge bevel","BEVEL"); bevel.width=.08; bevel.segments=3
+              bpy.ops.mesh.primitive_plane_add(size=200)
+              bpy.ops.object.camera_add(location=(5,-7,4))
+              cam=bpy.context.object
+              cam.rotation_euler=(Vector((0,0,1))-cam.location).to_track_quat('-Z','Y').to_euler()
+              bpy.context.scene.camera=cam
+              bpy.ops.object.light_add(type='AREA',location=(1,-3,5))
+              bpy.context.object.data.energy=1200
+              bpy.context.object.data.shape='DISK'; bpy.context.object.data.size=4
+              bpy.context.object.rotation_euler=(Vector((0,0,1))-bpy.context.object.location).to_track_quat('-Z','Y').to_euler()
+              s=bpy.context.scene
+              s.render.resolution_x=360; s.render.resolution_y=640
+              s.render.fps=24
+              s.frame_start=1; s.frame_end=250
+          else:
+              s=bpy.context.scene
+          if not s.camera: raise RuntimeError("No active camera")
+          if first<s.frame_start or first+count-1>s.frame_end: raise RuntimeError("Requested frames outside scene range")
+          s.render.engine='CYCLES'; s.cycles.device='CPU'
+          s.cycles.samples=16; s.cycles.use_denoising=True
+          w,h=map(int, os.environ["QUALITY"].split("x"))
+          scale=min(1,w/s.render.resolution_x,h/s.render.resolution_y)
+          s.render.resolution_x=max(2,2*int(s.render.resolution_x*scale/2))
+          s.render.resolution_y=max(2,2*int(s.render.resolution_y*scale/2))
+          s.render.resolution_percentage=100
+          s.render.use_border=False
+          s.render.use_compositing=False
+          s.render.use_sequencer=False
+          s.render.image_settings.file_format='PNG'
+          s.render.image_settings.color_mode='RGB'
+          s.render.use_file_extension=True
+          s.render.use_stamp=False
+          fps=s.render.fps/s.render.fps_base
+          manifest=dict(job_id=os.environ["JOB_ID"],scene=os.environ["SCENE"],start=first,frames=count,fps=fps,width=s.render.resolution_x,height=s.render.resolution_y,engine="Cycles CPU",samples=16,blender=bpy.app.version_string)
+          (out/"manifest.json").write_text(json.dumps(manifest,indent=2))
+          for n in range(count):
+              s.frame_set(first+n)
+              if os.environ["SCENE"]=="SMOKE": cube.rotation_euler.z=(first+n)*.12
+              s.render.filepath=str(out/f"frame_{n:04d}.png")
+              bpy.ops.render.render(write_still=True)
+              print("SAVED FRAME",first+n,flush=True)
+          PY
+          args=(--background --disable-autoexec)
+          if [[ "$SCENE" != SMOKE ]]; then args+=("$SCENE"); fi
+          blender "${args[@]}" --python-exit-code 1 --python "$RUNNER_TEMP/muse_preview.py"
+      - name: Encode and verify output
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, pathlib, subprocess
+          p=pathlib.Path("preview-output")
+          m=json.loads((p/"manifest.json").read_text())
+          files=sorted(p.glob("frame_*.png"))
+          assert len(files)==m["frames"], "Incomplete render"
+          subprocess.run(["ffmpeg","-v","error","-y","-framerate",str(m["fps"]),"-i",str(p/"frame_%04d.png"),"-c:v","libx264","-pix_fmt","yuv420p","-movflags","+faststart",str(p/"preview.mp4")],check=True)
+          report=json.loads(subprocess.check_output(["ffprobe","-v","error","-count_frames","-select_streams","v:0","-show_entries","stream=codec_name,width,height,nb_read_frames","-of","json",str(p/"preview.mp4")]))
+          stream=report["streams"][0]
+          assert int(stream["nb_read_frames"])==m["frames"] and stream["codec_name"]=="h264", "Invalid MP4"
+          assert (stream["width"],stream["height"])==(m["width"],m["height"]), "Invalid dimensions"
+          (p/"report.json").write_text(json.dumps(report,indent=2))
+          PY
+      - name: Upload verified preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-preview-${{ inputs.job_id }}-${{ github.run_id }}
+          path: |
+            preview-output/preview.mp4
+            preview-output/manifest.json
+            preview-output/report.json
+            preview-output/frame_0000.png
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve diagnostics if render fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-diagnostics-${{ github.run_id }}
+          path: preview-output/
+          if-no-files-found: warn
+          retention-days: 3
