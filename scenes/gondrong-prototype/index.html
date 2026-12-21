@@ -8664,6 +8664,36 @@ function setTimeProto(t) {
 }
 window.setTime = setTimeProto;
 window.__DUR = DUR;
+// ---------- kontrak Render Studio V4.2 (strict probes) ----------
+function studioProbe(){
+  const wp=o=>o.getWorldPosition(new THREE.Vector3());
+  const pts={},segments=[],floor=[];
+  if(GJ){
+    pts.gondrongHead=wp(GJ.head);pts.gondrongHandR=wp(GJ.handR);pts.gondrongHandL=wp(GJ.handL);
+    pts.gripR=wp(anchors.gripR);pts.gripL=wp(anchors.gripL);
+    for(const[who,J]of[['gondrong',GJ],['udin',UDIN]]){
+      for(const side of['L','R']){
+        const chain=[['arm'+side,J['sh'+side],J['el'+side],J['wr'+side]],
+                     ['leg'+side,J['hip'+side],J['knee'+side],J['ank'+side]]];
+        for(const[name,a,b,c]of chain){
+          const A=wp(a),B=wp(b),C=wp(c);
+          segments.push({name:who+'-'+name+'-1',a:A.toArray(),b:B.toArray(),length:A.distanceTo(B),tolerance:0.02});
+          segments.push({name:who+'-'+name+'-2',a:B.toArray(),b:C.toArray(),length:B.distanceTo(C),tolerance:0.02});
+        }
+        floor.push({name:who+'-shoe'+side,position:wp(J['ank'+side]).toArray(),minY:-0.02});
+      }
+    }
+  }
+  const points=Object.entries(pts).map(([name,v])=>({name,position:v.toArray()}));
+  return {points,contacts:[],segments,floor};
+}
+window.__renderScene={THREE,renderer,scene,camera,key,fill,rim,
+  hemi:scene.children.find(o=>o.isHemisphereLight),
+  configureEffects:()=>({mode:'basic',composer:null})};
+window.__studioV4={camera:true,duration:DUR,
+  dialog:[[3.25,6.9,'Gondrong','Bang, ada yang nyuruh gua buat pake mesin jait aja.'],
+          [7.05,11.9,'Bang Udin','Mesin jait? Terus galonnya lo jait jadi apa, Ndrong, baju lebaran?']],
+  probe:()=>studioProbe(),prepare:()=>{setTimeProto(0);return true;}};
 loadPrototype().catch(e => { console.error(e); window.__error = String(e && e.stack || e); });
 
 </script>
