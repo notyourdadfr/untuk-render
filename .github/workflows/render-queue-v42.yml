@@ -34,7 +34,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$GITHUB_EVENT_NAME" = "push" ]; then
-            mapfile -t paths < <(git diff --name-only --diff-filter=A "$BEFORE" "$GITHUB_SHA" -- render-requests/)
+            mapfile -t paths < <(git diff --name-only --diff-filter=A "$BEFORE" "$GITHUB_SHA" -- ":(glob)render-requests/*.json")
             [ "${#paths[@]}" = 1 ] || { echo "Push exactly one NEW request"; exit 1; }
             path="${paths[0]}"
           else
