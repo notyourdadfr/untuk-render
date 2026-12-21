@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only GitHub artifact retrieval; explicit attachment claim/ack protocol."""
+"""V4.2 read-only GitHub artifact retrieval; explicit attachment claim/ack protocol."""
 import argparse
 import contextlib
 import fcntl
@@ -262,7 +262,7 @@ def main():
     a=parser.parse_args()
     root=pathlib.Path(a.root).resolve()
     if a.action=="wait":
-        if not IDENT.fullmatch(a.destination) or a.run_id<1 or not 0<=a.wait_seconds<=3600 or not 5<=a.poll_seconds<=120:
+        if not IDENT.fullmatch(a.destination) or a.run_id<1 or not 0<=a.wait_seconds<=10800 or not 5<=a.poll_seconds<=120:
             raise ValueError("Invalid delivery parameters")
         gh=GitHub(a.repo,os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"))
         run=gh.wait(a.run_id,a.wait_seconds,a.poll_seconds)

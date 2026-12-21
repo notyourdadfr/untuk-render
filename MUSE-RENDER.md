@@ -1,40 +1,10 @@
-# Muse render bridge — preview QA
+# Muse production — V4.2
+Use the existing repository notyourdadfr/untuk-render. The old manual production workflow is removed. Do not use the old dispatch form, render locally, or request an Actions write PAT.
 
-Repository: `notyourdadfr/untuk-render` (public). This is a CI preview/test pipeline for the repository's animation software and scenes, not a general-purpose compute service. Do not upload client/private assets, credentials, or copyrighted assets you cannot publish.
+1. Commit the finished public scene under scenes/<name>/index.html.
+2. Push exactly one NEW JSON matching the README schema to render-requests/<unique-id>.json on main. Use original profile and scene camera if required by the approved visual look.
+3. Record the commit SHA, locate the exact push-triggered Render V4.2 - Auto Queue run for it, then monitor. Let GitHub calibrate, choose chunks, render serially, retry within bounds, assemble and verify.
+4. On success retrieve the verified production artifact using scripts/delivery_v42.py and existing GH_TOKEN with Actions read. For long jobs use bounded polling or resume polling; do not blindly resubmit.
+5. Reuse the existing private delivery-out ledger, perform final audio mixing and visual QC in Muse, attach through its native supported attachment tool, then record actual receipt. Do not claim delivery before receipt. See DELIVERY-V4.2.md.
 
-## Blender preview
-
-Pinned Blender 4.5.0 LTS, Cycles CPU, 16 samples, denoising, max 12 frames, max 540×960. It preserves scene aspect ratio; use a portrait camera/output in the source for 9:16. Compositing and sequencer are disabled for predictable QA. Audio is not included. Requires packed/baked assets and a camera. Avoid scene scripts; auto-execution is disabled. Real shots may still time out.
-
-1. Save a public `.blend` under `scenes/` and commit it first. No Git LFS pointer-only files.
-2. Actions → **Muse - Blender Preview QA** → Run workflow. For the first test select SMOKE, frame 1, 6 frames, 360×640.
-3. Download the verified artifact from the run page. The MP4, first frame, manifest, and ffprobe report must all be present before claiming success.
-
-## Trigger from Muse
-
-Muse can use its existing GitHub authentication if available. Otherwise create a repository-scoped fine-grained personal access token for only this repo (Actions: read/write; Contents: read/write only if Muse needs to commit assets). Set a short expiration. Store it in Muse's secure environment as `GH_TOKEN`, never in prompts, commits, or logs. The examples require GitHub CLI installed and authenticated; the Actions UI is a no-CLI alternative.
-
-```bash
-# Trigger built-in smoke test; change job_id each run
-gh workflow run blender-preview.yml -R notyourdadfr/untuk-render --ref main \
-  -f job_id=muse-smoke-001 -f scene=SMOKE -f start=1 -f frames=6 -f quality=360x640
-
-# Find the run with exact displayTitle "Blender preview muse-smoke-001"
-gh run list -R notyourdadfr/untuk-render --workflow blender-preview.yml --limit 10 \
-  --json databaseId,displayTitle,status,conclusion,url
-
-# Once the correct numeric RUN_ID is returned:
-gh run watch RUN_ID -R notyourdadfr/untuk-render --exit-status
-gh run download RUN_ID -R notyourdadfr/untuk-render --dir muse-output
-```
-
-For a real shot replace `scene=SMOKE` with `scene=scenes/your-shot.blend` and choose its valid start frame. Check the manifest and report; do not report completion on dispatch alone. If a run fails, inspect its logs and any diagnostics; no automatic retry loops.
-
-## Three.js
-
-The existing `render.yml` workflow still works independently for short repository scene previews. See the root README for validated inputs and the deterministic scene interface. Use its own workflow and artifact, not the Blender workflow.
-
-## Full video
-
-For longer episodes use the existing worker scripts on an authorized local or self-hosted machine with appropriate capacity. See the root README. Standard hosted Actions are CPU-only here and subject to use limits; do not use them as a 24/7 render farm.
-
+For the 85-second Flat Tracker episode, use README example with a unique request ID. All scene inputs and parameters are public; do not commit private assets or credentials. Hosted Actions limits and acceptable-use policy apply.

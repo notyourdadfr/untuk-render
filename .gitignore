@@ -3,3 +3,6 @@ frames/
 *.mp4
 contact.jpg
 .DS_Store
+
+queue-output/
+__pycache__/

@@ -8,7 +8,7 @@ import zipfile
 from unittest.mock import patch
 import sys
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/"scripts"))
-import delivery_v41 as d
+import delivery_v42 as d
 
 def archive(b=None, guardian=None, manifest=None, extra=None):
     b=b or b'\0\0\0\x18ftypisomfixture'

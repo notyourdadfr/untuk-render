@@ -1,0 +1,106 @@
+name: Render V4.2 - Auto Queue
+on:
+  push:
+    branches: [main]
+    paths: ['render-requests/*.json']
+  workflow_dispatch:
+    inputs:
+      request_id:
+        description: Existing request ID (already claimed IDs will be skipped)
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: render-v42-production
+  cancel-in-progress: false
+  queue: max
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 155
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate immutable request
+        env:
+          BEFORE: ${{ github.event.before }}
+          MANUAL_ID: ${{ inputs.request_id }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            mapfile -t paths < <(git diff --name-only --diff-filter=A "$BEFORE" "$GITHUB_SHA" -- render-requests/)
+            [ "${#paths[@]}" = 1 ] || { echo "Push exactly one NEW request"; exit 1; }
+            path="${paths[0]}"
+          else
+            path="render-requests/$MANUAL_ID.json"
+          fi
+          [[ "$path" =~ ^render-requests/([a-zA-Z0-9][a-zA-Z0-9_-]{0,59})\.json$ ]] || exit 1
+          id="${BASH_REMATCH[1]}"
+          python3 scripts/queue_v42.py "$path" --validate-only
+          python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["id"]==sys.argv[2]' "$path" "$id"
+          printf 'REQUEST_PATH=%s\nREQUEST_ID=%s\nQUEUE_STARTED=%s\n' "$path" "$id" "$(date +%s)" >> "$GITHUB_ENV"
+      - name: Claim unique request (atomic Git ref)
+        id: claim
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          ref="render-v42-$REQUEST_ID"
+          if gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$ref" -f sha="$GITHUB_SHA" > /dev/null; then
+            echo "claimed=true" >> "$GITHUB_OUTPUT"
+          elif gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$ref" > /dev/null; then
+            echo "Duplicate request blocked: $REQUEST_ID"
+            echo "claimed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Unable to claim request; failing closed"; exit 1
+          fi
+      - uses: actions/setup-node@v5
+        if: steps.claim.outputs.claimed == 'true'
+        with:
+          node-version: '22'
+      - name: Install locked dependencies and Chrome
+        if: steps.claim.outputs.claimed == 'true'
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install puppeteer browsers install chrome
+          node --input-type=module -e "import p from 'puppeteer'; import fs from 'node:fs'; const bin=await p.executablePath(); fs.accessSync(bin,fs.constants.X_OK); console.log('Verified browser:',bin)"
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
+          command -v ffprobe
+      - name: Unit tests
+        if: steps.claim.outputs.claimed == 'true'
+        run: |
+          python3 -m unittest discover -s tests -p 'test_*.py'
+          node --test tests/v3-core.test.mjs tests/v4.test.mjs
+      - name: Calibrate, plan, render, assemble and verify
+        if: steps.claim.outputs.claimed == 'true'
+        run: python3 scripts/queue_v42.py "$REQUEST_PATH" --started "$QUEUE_STARTED"
+      - name: Publish verified final MP4
+        if: steps.claim.outputs.claimed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-production-${{ github.run_id }}
+          path: |
+            queue-output/final/final.mp4
+            queue-output/final/guardian.json
+            queue-output/final/manifest.json
+          if-no-files-found: error
+          retention-days: 5
+      - name: Publish queue evidence
+        if: always() && steps.claim.outputs.claimed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: queue-evidence-${{ github.run_id }}
+          path: |
+            queue-output/queue-report.json
+            queue-output/work/calibration/final.mp4
+            queue-output/work/**/guardian.json
+            queue-output/work/**/manifest.json
+            queue-output/work/*.state.json
+          retention-days: 5
+          if-no-files-found: ignore

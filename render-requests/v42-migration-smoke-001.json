@@ -1,0 +1,16 @@
+{
+  "id": "v42-migration-smoke-001",
+  "scene": "golden-workshop",
+  "duration": 2,
+  "fps": 6,
+  "resolution": "360x640",
+  "fx": "basic",
+  "profile": "workshop",
+  "camera": "director",
+  "strict": true,
+  "calibration_start": 0,
+  "calibration_duration": 1,
+  "max_chunk_seconds": 1,
+  "budget_seconds": 420,
+  "max_retries": 1
+}
