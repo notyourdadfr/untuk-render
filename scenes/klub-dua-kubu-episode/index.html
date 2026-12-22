@@ -435,7 +435,7 @@ const rig=createRigSystem(THREE);
 // pola episode/probes V4.2 Gondrong & Kunyuk. Deterministik: murni fungsi t.
 const _q=new URLSearchParams(location.search);
 const W=parseInt(_q.get('w')||'1080'),H=parseInt(_q.get('h')||'1920');
-const renderer=new THREE.WebGLRenderer({antialias:W>720});
+const renderer=new THREE.WebGLRenderer({antialias:false});
 renderer.setSize(W,H);renderer.setPixelRatio(1);
 renderer.shadowMap.enabled=_q.get('noshadow')!=='1';renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;
@@ -451,7 +451,7 @@ const camera=new THREE.PerspectiveCamera(42,W/H,0.1,90);
 const hemi=new THREE.HemisphereLight(0xd8e6f2,0x8a6a48,0.42);scene.add(hemi);
 const key=new THREE.DirectionalLight(0xffc284,3.0);
 key.position.set(4.5,7,6);key.castShadow=true;
-key.shadow.mapSize.set(W>720?2048:1024,W>720?2048:1024);
+key.shadow.mapSize.set(1024,1024);
 key.shadow.camera.left=-6;key.shadow.camera.right=6;
 key.shadow.camera.top=6;key.shadow.camera.bottom=-3;
 key.shadow.camera.near=1;key.shadow.camera.far=26;
