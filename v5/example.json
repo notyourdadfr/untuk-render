@@ -1,0 +1,26 @@
+{
+  "queue": [
+    {
+      "id": "flat-demo-44",
+      "state": "ready",
+      "deadline": "2026-12-26T19:00:00+07:00",
+      "scene": "flat-tracker",
+      "mode": "preview",
+      "preset": "Final 1080",
+      "duration": 44,
+      "shards": 6,
+      "keys": {
+        "hero": 48,
+        "face": 190,
+        "hand": 400,
+        "subtitle": 520,
+        "lighting": 810,
+        "closing": 1055
+      },
+      "subtitle_boxes": [],
+      "silent": true,
+      "caption": "Flat tracker • 44 detik",
+      "pin": "Bagian mana yang pengin lo lihat lebih dekat?"
+    }
+  ]
+}
