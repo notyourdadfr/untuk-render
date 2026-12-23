@@ -1,0 +1,99 @@
+name: Studio V6.6 lab
+on:
+  push:
+    branches: [studio/v66-production-lab]
+    paths: [lab66/control.json]
+permissions:
+  contents: read
+  actions: read
+  issues: write
+concurrency:
+  group: studio-v66-sandbox
+  cancel-in-progress: false
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      mode: ${{ steps.plan.outputs.mode }}
+      issue: ${{ steps.plan.outputs.issue }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - run: npm ci
+      - run: python3 scripts/studio66.py probe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pose-report-${{ github.run_attempt }}
+          path: pose-report.json
+      - id: plan
+        run: python3 scripts/studio66.py plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+  render:
+    needs: plan
+    if: needs.plan.outputs.mode != 'idle'
+    runs-on: ubuntu-latest
+    timeout-minutes: 42
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      PART: ${{ matrix.part }}
+      ISSUE: ${{ needs.plan.outputs.issue }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          npm ci
+      - uses: actions/download-artifact@v4
+        if: github.run_attempt != '1'
+        continue-on-error: true
+        with:
+          name: checkpoint-${{ matrix.part }}
+          path: work/${{ matrix.part }}
+      - run: python3 scripts/studio66.py render
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: checkpoint-${{ matrix.part }}
+          path: work/${{ matrix.part }}
+          overwrite: true
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.part }}
+          path: output/
+          overwrite: true
+          retention-days: 3
+  package:
+    needs: [plan, render]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'part-*', path: pieces}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          python3 scripts/studio66.py package
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ needs.plan.outputs.mode }}-${{ github.run_id }}
+          path: |
+            result/
+            studio66.zip
+          if-no-files-found: error
