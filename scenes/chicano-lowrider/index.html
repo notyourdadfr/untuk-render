@@ -89555,7 +89555,11 @@ window.__studio67={ready:true,duration:DUR,camera,
     }
     const finite=Object.values(pose_checks).every(c=>[...Object.values(c.hands),...Object.values(c.feet)].every(x=>Number.isFinite(x.error)));
     const contact_ok=finite&&Object.values(pose_checks).every(c=>[...Object.values(c.hands),...Object.values(c.feet)].every(x=>x.error<=.055));
-    return {t:f.t,ok:finite,contact_ok,bike:bike.position.toArray(),gripL:gripWorld('L').toArray(),gripR:gripWorld('R').toArray(),pose_checks};
+    const points=[],contacts=[];
+    for(const [name,j] of Object.entries(CAST)){points.push({name:name+'-head',position:wp(j.head).toArray()},{name:name+'-root',position:j.root.position.toArray()});
+      for(const [k,v] of Object.entries(j.qc?.hands||{}))contacts.push({name:name+'-hand-'+k,a:v.actual.toArray(),b:v.target.toArray(),tolerance:.1});
+      for(const [k,v] of Object.entries(j.qc?.feet||{}))contacts.push({name:name+'-foot-'+k,a:v.actual.toArray(),b:v.target.toArray(),tolerance:.1});}
+    return {t:f.t,ok:finite,contact_ok,bike:bike.position.toArray(),gripL:gripWorld('L').toArray(),gripR:gripWorld('R').toArray(),pose_checks,points,contacts};
   }};
 window.__qcInfo=()=>({frame:window.__qcFrame,camera:camera.position.toArray(),canvas:[W,H],contacts:Object.fromEntries(Object.entries(CAST).map(([n,j])=>[n,j.qc]))});
 window.__ready=true;
