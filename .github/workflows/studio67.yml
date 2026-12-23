@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   inspect:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
       matrix: ${{ steps.inspect.outputs.matrix }}
@@ -40,7 +40,7 @@ jobs:
   render:
     needs: inspect
     if: needs.inspect.outputs.mode != 'preview'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -87,7 +87,7 @@ jobs:
           if-no-files-found: error
   deliver:
     needs: [inspect, render]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
