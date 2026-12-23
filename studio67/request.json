@@ -1,10 +1,20 @@
 {
-  "id": "brass-light",
-  "scene": "product67",
-  "fps": 12,
-  "resolution": "360x640",
-  "shards": 2,
+  "id": "chicano-lowrider-001",
+  "scene": "chicano-lowrider",
+  "duration": 55.958333333333336,
+  "fps": 24,
+  "resolution": "1080x1920",
   "mode": "auto",
-  "caption": "Brass Light • Workshop Series",
-  "pin": "Model berikutnya mau warna apa?"
+  "shards": 8,
+  "strict": false,
+  "keys": [
+    48,
+    240,
+    432,
+    624,
+    1008,
+    1296
+  ],
+  "caption": "Stangnya di atas kepala, motornya nempel tanah 😭\n\nChicano lowrider: gaya sultan, chrome di mana-mana, jalan pelan sambil diliatin orang. Tapi belok di gang nyangkut jemuran, polisi tidur jadi musuh, parkir aja minta dibantuin.\n\nMenurut lo, gaya segini worth it nggak sama ribetnya? Atau mending motor biasa yang penting sampai? Debat di komen 👇\n\n#motorcustom #chicano #lowrider #apehanger #bengkelbudgetnapas #debatmotor",
+  "pin": "PIN DEBAT 👇\nTim GAYA: pelan nggak apa-apa, yang penting semua nengok 🔥\nTim FUNGSI: motor itu buat jalan, bukan buat nyangkut jemuran 😭\nLo tim mana? Kasih alasan paling masuk akal, yang paling rame gue bacain di episode berikutnya."
 }
