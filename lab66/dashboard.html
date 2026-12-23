@@ -1,0 +1,64 @@
+<!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Studio V6.6 • Monitor</title>
+<style>
+body{margin:auto;padding:24px;max-width:850px;background:#101719;color:#e4ece9;font:16px/1.55 system-ui}
+h1{font-size:28px} h2{font-size:18px;color:#86e0bd} article{padding:15px;margin:12px 0;background:#192427;border-radius:12px;overflow-wrap:anywhere}
+input,button,a{border:none;border-radius:8px;color:#101719;background:#86e0bd;padding:10px;margin:4px;font:inherit;cursor:pointer}input{background:white;max-width:90%}progress{width:100%;accent-color:#86e0bd}small{color:#adc1bc}#error{color:#ffb39e}
+</style>
+<h1>Render Studio <small>V6.6</small></h1>
+<label>Nomor Issue progres <input type=number min=1 id=num></label><button id=go>Pantau</button>
+<p id=error></p><div id=summary></div><div id=parts></div>
+<h2>Antrean lokal</h2>
+<input type=file id=file accept=".json"><div id=queue></div>
+<button id=save hidden>Unduh control.json</button>
+<p><small>Perubahan antrean berlaku setelah control.json disimpan ke lab66/ di branch kerja. Membatalkan item antrean tidak menghentikan runner aktif. Untuk itu buka run di GitHub Actions dan pilih Cancel workflow.</small></p>
+<script>
+const el=id=>document.getElementById(id), repo='notyourdadfr/untuk-render'
+function add(root,tag,text){let a=document.createElement(tag);a.textContent=text;root.append(a);return a}
+let timer,data
+async function poll(){
+ clearTimeout(timer)
+ try{
+ let issue=Number(el('num').value)
+ if(!Number.isInteger(issue)||issue<1)throw Error('Isi nomor Issue dari GitHub.')
+ let res=await fetch('https://api.github.com/repos/'+repo+'/issues/'+issue+'/comments?per_page=100',{cache:'no-store'})
+ if(!res.ok)throw Error('GitHub HTTP '+res.status+' • cek akses publik atau batas API.')
+ let rows=new Map()
+ for(let c of await res.json()){
+ if(c.user.login!=='github-actions[bot]')continue
+ let m=c.body.match(/^Run (\d+) · shard (\d+) · (.*?) · (\d+)\/(\d+) .*? · ([\d.]+) fpm · ETA (\d+|pending)/)
+ if(m)rows.set(+m[2],{m,body:c.body,time:c.updated_at})
+ }
+ if(!rows.size)throw Error('Belum ada laporan shard. Cek tab Actions.')
+ let sum=0,total=0,speed=0,eta=0,id,root=el('parts')
+ root.replaceChildren()
+ for(let [i,row] of [...rows].sort((a,b)=>a[0]-b[0])){
+ let m=row.m;id=m[1];sum+=+m[4];total+=+m[5]
+ if(!m[3].startsWith('passed')){speed+=+m[6];eta=Math.max(eta,+m[7])}
+ let box=add(root,'article',row.body),p=add(box,'progress','');p.max=+m[5];p.value=+m[4]
+ add(box,'small',new Date(row.time).toLocaleString())
+ }
+ let head=el('summary');head.replaceChildren()
+ add(head,'h2',sum+' / '+total+' frame • '+(100*sum/total).toFixed(1)+'%')
+ add(head,'p',rows.size+' shard sudah melapor • '+speed.toFixed(1)+' frame/menit • ETA render '+(isFinite(eta)?Math.ceil(eta)+' dtk':'belum ada'))
+ add(head,'a','Buka run #'+id).href='https://github.com/'+repo+'/actions/runs/'+id
+ el('error').textContent=''
+ }catch(e){el('error').textContent=e.message}
+ timer=setTimeout(poll,75000)
+}
+el('go').onclick=poll
+function draw(){
+ let root=el('queue');root.replaceChildren()
+ data.queue.sort((a,b)=>Number(!!b.urgent)-Number(!!a.urgent)||Date.parse(a.deadline)-Date.parse(b.deadline)||a.id.localeCompare(b.id))
+ for(let j of data.queue){
+ let box=add(root,'article',j.id+' • '+j.state+' • '+j.deadline)
+ add(box,'br','')
+ for(let [name,action] of [['Siap',()=>j.state='ready'],['Stok',()=>j.state='stock'],['Batal',()=>j.state='cancelled'],['Selesai',()=>j.state='done'],[j.urgent?'Prioritas normal':'Dahulukan',()=>j.urgent=!j.urgent]]){
+ add(box,'button',name).onclick=()=>{action();draw()}
+ }
+ }
+ el('save').hidden=false
+}
+el('file').onchange=async e=>{try{data=JSON.parse(await e.target.files[0].text());draw()}catch{el('error').textContent='File antrean tidak valid'}}
+el('save').onclick=()=>{let a=document.createElement('a');a.download='control.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+</script></html>
