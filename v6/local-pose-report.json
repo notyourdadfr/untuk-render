@@ -1,0 +1,34 @@
+{
+  "frames": 2040,
+  "checks": 67314,
+  "anchors": {
+    "ucok-wrist-R": {
+      "samples": 415,
+      "maxError": 0.013898497017127313
+    },
+    "ucok-wrist-L": {
+      "samples": 397,
+      "maxError": 0
+    },
+    "udin-shoe-R": {
+      "samples": 2040,
+      "maxError": 0
+    },
+    "udin-shoe-L": {
+      "samples": 2040,
+      "maxError": 0
+    },
+    "ucok-shoe-R": {
+      "samples": 1585,
+      "maxError": 0
+    },
+    "ucok-shoe-L": {
+      "samples": 1585,
+      "maxError": 0
+    }
+  },
+  "failures": [],
+  "fps": 24,
+  "passed": true,
+  "elapsedMs": 9141
+}
