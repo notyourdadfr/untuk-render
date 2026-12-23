@@ -1,18 +1,19 @@
-name: Studio V6.6 lab
+name: Studio V6.6.1 QC
 on:
   push:
-    branches: [studio/v66-production-lab]
+    branches: [studio/v66-final-qc]
     paths: [lab66/control.json]
 permissions:
   contents: read
   actions: read
   issues: write
 concurrency:
-  group: studio-v66-sandbox
+  group: studio-v661-review
   cancel-in-progress: false
 jobs:
   plan:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
       mode: ${{ steps.plan.outputs.mode }}
