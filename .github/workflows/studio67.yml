@@ -1,0 +1,121 @@
+name: Muse Universal 6.7
+on:
+  push:
+    branches: [main]
+    paths: [studio67/request.json]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      matrix: ${{ steps.inspect.outputs.matrix }}
+      mode: ${{ steps.inspect.outputs.mode }}
+      source: ${{ steps.inspect.outputs.source }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          PUPPETEER_SKIP_DOWNLOAD=true npm ci --ignore-scripts
+          python -m pip install playwright==1.52.0 Pillow==11.2.1
+      - run: python -m playwright install --with-deps chromium
+      - id: inspect
+        run: python scripts/studio67.py init
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: inspection-${{ github.run_id }}
+          overwrite: true
+          path: |
+            job67.json
+            preview/
+  render:
+    needs: inspect
+    if: needs.inspect.outputs.mode != 'preview'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        part: ${{ fromJSON(needs.inspect.outputs.matrix) }}
+    env:
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          PUPPETEER_SKIP_DOWNLOAD=true npm ci --ignore-scripts
+          python -m pip install playwright==1.52.0 Pillow==11.2.1
+      - run: python -m playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: inspection-${{ github.run_id }}
+      - uses: actions/cache/restore@v4
+        id: cache
+        with:
+          path: cache67
+          key: v67-${{ needs.inspect.outputs.source }}-${{ matrix.part }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            v67-${{ needs.inspect.outputs.source }}-${{ matrix.part }}-
+      - run: python scripts/studio67.py shard "$PART"
+      - uses: actions/cache/save@v4
+        if: always()
+        continue-on-error: true
+        with:
+          path: cache67
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.part }}
+          overwrite: true
+          path: parts/
+          if-no-files-found: error
+  deliver:
+    needs: [inspect, render]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          PUPPETEER_SKIP_DOWNLOAD=true npm ci --ignore-scripts
+          python -m pip install playwright==1.52.0 Pillow==11.2.1
+      - uses: actions/download-artifact@v4
+        with:
+          name: inspection-${{ github.run_id }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shard-*
+          path: parts/
+          merge-multiple: true
+      - run: python scripts/studio67.py package
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio67-${{ github.run_id }}
+          overwrite: true
+          path: |
+            studio67-output.zip
+            delivery67/qc.json
+          if-no-files-found: error
