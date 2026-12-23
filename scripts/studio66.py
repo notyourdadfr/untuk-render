@@ -30,6 +30,8 @@ def select(control):
     return min(pending,key=rank) if pending else None
 
 def layout(x):
+    if bool(x.get("audio")) == (x.get("silent") is True):
+        raise ValueError("Provide either audio or explicit silent mode")
     res,rate,sharp = presets[x["preset"]]
     req = q.validate(dict(id=x["id"],scene=x["scene"],duration=x["duration"],
         resolution=res,fps=24,fx="advanced",profile="original",camera="scene",
@@ -89,7 +91,7 @@ def plan(control,x):
     with open(E["GITHUB_OUTPUT"],"a") as f:
         print(f"matrix={json.dumps(matrix)}\nmode={mode}\nissue={issue}",file=f)
 
-def monitor(folder,n,stop,status):
+def monitor(folder,n,stop,status,parts):
     start = time.monotonic()
     comment = None
     issue = E.get("ISSUE")
@@ -109,7 +111,7 @@ def monitor(folder,n,stop,status):
                         break
                     except ValueError:
                         pass
-        msg = f"Run {run} · shard {folder.name} · {status[0]} · {done}/{n} ({done/n:.1%}) · {speed:.1f} fpm · ETA {eta} · last error {error or '-'}"
+        msg = f"Run {run} · shard {folder.name} · {status[0]} · {done}/{n} ({done/n:.1%}) · {speed:.1f} fpm · ETA {eta} · plan {sum(p[1] for p in parts)}/{len(parts)} · last error {error or '-'}"
         print(msg,flush=True)
         if issue:
             try:
@@ -127,7 +129,7 @@ def render(req,parts):
     folder = P("work")/str(i)
     folder.mkdir(parents=True,exist_ok=True)
     stop,status = threading.Event(),["running"]
-    t = threading.Thread(target=monitor,args=(folder,n,stop,status))
+    t = threading.Thread(target=monitor,args=(folder,n,stop,status,parts))
     t.start()
     try:
         budget = q.Budget(1950)
@@ -264,7 +266,7 @@ def main():
     finally:
         q.save(result/"qc.json",checks)
         print(checks)
-        if not checks.get("failure"):
+        if "failure" not in checks:
             shutil.make_archive("studio66","zip",result)
 
 if __name__=="__main__":
