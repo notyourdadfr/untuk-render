@@ -1,4 +1,5 @@
 import puppeteer from 'puppeteer';
+import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import {validatePose} from './validation-v4.mjs';
 
@@ -6,6 +7,8 @@ const n=Number(process.argv[2]);
 if(!Number.isInteger(n)||n<12||n>360)throw Error('Expected 12–360 frames');
 const browser=await puppeteer.launch({args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
 const report={frames:0,checks:0,anchors:{},failures:[],fps:24};
+report.sceneSha256=createHash("sha256").update(fs.readFileSync("scenes/bench66/index.html")).digest("hex");
+const snapshots=new Map();
 const began=Date.now();
 try {
  const page=await browser.newPage();
@@ -38,6 +41,11 @@ try {
    const q=validatePose(pose);
    report.checks+=q.checks;
    const s=pose.state66;
+   if(frame%45===0||frame===n-1||[89,179,269].includes(frame))snapshots.set(frame,JSON.stringify(pose));
+   if(last)for(let j=0;j<4;j++){
+    const jump=Math.hypot(...s.joints[j].map((a,k)=>a-last.joints[j][k]));
+    if(!Number.isFinite(jump)||jump>.12)q.issues.push({code:'joint_jump',joint:j,jump});
+   }
    if(!s.visible)q.issues.push({code:'missing_bike_or_rider'});
    if(Math.abs(s.wheel*0.37+s.turn*4.1)>0.001)q.issues.push({code:'wheel_slip'});
    for(const pt of pose.points.filter(p=>p.name.endsWith('Hub'))){
@@ -68,6 +76,12 @@ try {
    if(q.issues.length)report.failures.push({frame,seconds:frame/24,issues:q.issues});
   }
  }
+ report.seekChecks=0;
+ for(const [i,expected] of [...snapshots].reverse()){
+  const actual=await page.evaluate(f=>{setTime(f/24);return JSON.stringify(window.__studioV4.probe())},i);
+  report.seekChecks++;
+  if(actual!==expected)report.failures.push({frame:i,issues:[{code:'seek_mismatch'}]});
+ }
  if(report.failures.length)throw Error('Pose gate failed on '+report.failures.length+' frames');
  report.passed=true;
 } finally {
@@ -76,4 +90,3 @@ try {
  console.log(report.frames,report.checks,report.failures.slice(0,2));
  await browser.close();
 }
-
