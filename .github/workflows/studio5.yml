@@ -26,8 +26,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
   render:
     needs: plan
+    if: needs.plan.outputs.mode != 'idle'
     runs-on: ubuntu-latest
-    timeout-minutes: 38
+    timeout-minutes: 42
     strategy:
       fail-fast: false
       max-parallel: 8
