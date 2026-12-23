@@ -46,6 +46,14 @@ try {
     const jump=Math.hypot(...s.joints[j].map((a,k)=>a-last.joints[j][k]));
     if(!Number.isFinite(jump)||jump>.12)q.issues.push({code:'joint_jump',joint:j,jump});
    }
+   if(frame>=Math.ceil(7.8*24)){
+    const [x,y,z]=s.seat;
+    const gap=Math.abs(y-.045);
+    report.seatedFrames=(report.seatedFrames||0)+1;
+    report.maxSeatGap=Math.max(report.maxSeatGap||0,gap);
+    if(![x,y,z].every(Number.isFinite)||gap>.008||Math.abs(z)>.05||x<-.14||x>.08)
+      q.issues.push({code:'off_saddle',seat:s.seat});
+   }
    if(!s.visible)q.issues.push({code:'missing_bike_or_rider'});
    if(Math.abs(s.wheel*0.37+s.turn*4.1)>0.001)q.issues.push({code:'wheel_slip'});
    for(const pt of pose.points.filter(p=>p.name.endsWith('Hub'))){
