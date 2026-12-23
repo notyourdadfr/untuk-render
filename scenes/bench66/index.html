@@ -546,7 +546,7 @@ function localDir(ch,x,y,z){
 }
 function relaxedArm(ch,side,swing=0){
   const sgn=side==='R'?-1:1;
-  ch.setArm(side,localPoint(ch,sgn*0.36,0.92+swing*0.03,0.1+swing*0.08),
+  ch.setArm(side,localPoint(ch,sgn*0.36,0.92+swing*0.03,0.1+swing*0.74),
     localDir(ch,sgn*0.18,-0.92,0.34),localDir(ch,-sgn*0.92,0.1,0.38),
     HAND_POSES.relaxed,localDir(ch,sgn*0.7,-0.8,-0.55));
 }
@@ -1062,7 +1062,7 @@ function setTime(raw){
  const ride=smooth(9.7,13.3),turn=ride*.42;
  const drop=smooth(12.9,14),rev=smooth(8,8.5)-smooth(9.25,9.85);
  const mount=smooth(4.6,7.8),reach=smooth(2.9,4.6);
- carriage.position.set(0,0,0);carriage.rotation.set(0,0,0);
+ carriage.position.set(0,0,0);carriage.rotation.set(0,0,0);carriage.updateMatrixWorld(true);
  contacts=[];anchors=[];udin.setVisible(false);ucok.setVisible(true);
  bike.position.set(-.1,0,0);bike.rotation.set(.065*Math.sin(Math.PI*ride),0,0);applyBuild(ALL_BUILT);
  const squash=.016*rev*(.7+.3*Math.sin(19*t))+.024*Math.sin(mount*Math.PI);
@@ -1073,7 +1073,7 @@ function setTime(raw){
   const f=1-(1-mount)**2.5;
   const x=-.4-1.44*(1-phase/6)+.22*f;
   ucok.root.position.set(x,.16*Math.sin(mount*Math.PI)+.04*mount-.02*Math.sin(phase*Math.PI)**2-.052*Math.sin(Math.PI*Math.min(1,phase/0.6)/2)**2*(1-smooth(2.62,2.9)),.8*(1-mount));
-  ucok.root.rotation.set(0,lerp(1.57,.5,smooth(2.3,2.9))+(Math.PI/2-.5)*mount,0);
+  ucok.root.rotation.set(0,lerp(1.57,2.02,smooth(2.3,2.9))+(Math.PI/2-2.02)*mount,0);
   ucok.torso.rotation.set(.05+.29*f,.07*Math.sin(phase*Math.PI),.03*Math.sin(phase*Math.PI));
   ucok.headG.rotation.set(.08+.1*reach-.1*mount,.16*Math.cos(t*2)*(1-reach),0);
   for(const side of ['L','R']){
@@ -1085,13 +1085,13 @@ function setTime(raw){
    }
    const foot=V((left?-.25:-.55)-1.44+travel,lift,left?.72:.88);
    const target=lerpV(foot,bike.localToWorld(V(-.05,.37,left?-.27:.27)),mount);
-   if(left)target.y+=.88*Math.sin(mount*Math.PI);
+   if(left)target.y+=1.04*Math.sin(mount*Math.PI);
    ucok.setLeg(side,target,Math.PI/2);
-   const amount=left?smooth(4.8,7.55):reach;
+   const amount=left?smooth(4.8,7.55):smooth(3.45,6.15);
    relaxedArm(ucok,side,(left?1:-1)*.19*Math.sin(phase*Math.PI));
    const rest=ucok.lastWrist[side].clone();
-   gripArm(ucok,side,0,lerpHandPose(HAND_POSES.open,HAND_POSES.grip,smooth(left?6.9:4,left?7.55:4.65)),amount===1&&mount>.55);
-   if(amount<1)ucok.setArm(side,rest.lerp(ucok.lastWrist[side],amount),V(amount,-1+.55*amount,.1).normalize(),V(.3,.8,.5),lerpHandPose(HAND_POSES.relaxed,HAND_POSES.grip,amount),V(-.55,-1,left?-.5:.5));
+   gripArm(ucok,side,0,lerpHandPose(HAND_POSES.open,HAND_POSES.grip,smooth(left?6.9:6,left?7.55:6.5)),amount===1&&mount>.55);
+   if(amount<1)ucok.setArm(side,rest.lerp(ucok.lastWrist[side],amount),V(amount,-1+.55*amount,.1).normalize(),V(.3,.8,.5),lerpHandPose(HAND_POSES.open,HAND_POSES.grip,smooth(left?6.9:6,left?7.55:6.5)),V(-.55,-1,left?-.5:.5));
   }
  }else{
   seatedUcok(.62*rev,.18*Math.sin(Math.PI*ride),0,1);
@@ -1102,14 +1102,18 @@ function setTime(raw){
  ucok.headG.children.filter(m=>m.userData.brow).forEach(m=>m.rotation.z=m.userData.brow*(-.12-.16*rev+.12*drop));
  carriage.position.set(4.1*Math.sin(turn),0,4.1*(Math.cos(turn)-1));carriage.rotation.y=turn;
  const center=carriage.position.clone(),orbit=.3+.82*smooth(13,15);
- const aim=center.clone().add(V(-.24-.72*(1-smooth(0,2.8)),1,0));
- camTo(aim.clone().add(V(Math.sin(orbit)*7.25,.59,Math.cos(orbit)*7.25)),aim,44);
- if(t>=6.5&&t<7.7||t>=8&&t<9.7){
-  const g=gripWorld('R');camTo(g.clone().add(V(.62,.39,1.04)),g,37);
+ const aim=center.clone().add(V(-.15-.45*(1-smooth(0,2.8)),1,0));
+ camTo(aim.clone().add(V(Math.sin(orbit)*7.75,.59,Math.cos(orbit)*7.75)),aim,44);
+ if(t>=3.25&&t<5.35){
+  const target=ucok.headG.getWorldPosition(V()).lerp(gripWorld('R'),.4);
+  camTo(target.clone().add(V(1.68,.4,2.95)),target,41);
+ }
+ if(t>=7.9&&t<9.7){
+  const g=gripWorld('R');camTo(g.clone().add(V(.74,.45,1.27)),g,37);
  }
  setOverlay({},t);$('sub').style.display='none';
  scene.updateMatrixWorld(true);
- state66={ride,phase,mount,turn,wheel:trackWheels.children[0].rotation.z,body:ucok.root.position.toArray(),visible:bike.visible&&ucok.root.visible&&trackTank.visible};
+ state66={joints:Object.values(ucok.segPts).map(a=>a[2].toArray()),ride,phase,mount,turn,wheel:trackWheels.children[0].rotation.z,body:ucok.root.position.toArray(),visible:bike.visible&&ucok.root.visible&&trackTank.visible};
  if(!Q.has('poseOnly')){if(depthPass)depthPass();else renderer.render(scene,camera);}
 }
 
