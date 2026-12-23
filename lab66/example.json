@@ -1,0 +1,26 @@
+{
+  "queue": [
+    {
+      "id": "bench66-15s",
+      "state": "ready",
+      "deadline": "2026-12-26T19:00:00+07:00",
+      "scene": "bench66",
+      "mode": "preview",
+      "preset": "Draft 720",
+      "duration": 15,
+      "keys": {
+        "hero": 350,
+        "face": 100,
+        "hand": 176,
+        "subtitle": 75,
+        "lighting": 266,
+        "closing": 359
+      },
+      "subtitle_boxes": [],
+      "silent": true,
+      "caption": "Dari langkah pertama sampai motor jalan. Bengkel Budget Napas.",
+      "pin": "Gerakan mana yang paling perlu dibenerin?",
+      "shards": 4
+    }
+  ]
+}
