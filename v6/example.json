@@ -1,0 +1,25 @@
+{
+  "queue": [
+    {
+      "id": "rig6",
+      "state": "ready",
+      "deadline": "2026-12-26T19:00:00+07:00",
+      "scene": "flat-tracker-v6",
+      "mode": "preview",
+      "preset": "Final 1080",
+      "duration": 85,
+      "keys": {
+        "hero": 1810,
+        "face": 155,
+        "hand": 1385,
+        "subtitle": 410,
+        "lighting": 1620,
+        "closing": 2039
+      },
+      "subtitle_boxes": [],
+      "silent": true,
+      "caption": "Bengkel Budget Napas • Flat Tracker • Tes render 6 detik",
+      "pin": "Bagian mana yang pengin lo lihat lebih dekat?"
+    }
+  ]
+}
