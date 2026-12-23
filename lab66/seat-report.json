@@ -1,0 +1,30 @@
+{
+  "frames": 360,
+  "checks": 7430,
+  "anchors": {
+    "ucok-shoe-L": {
+      "samples": 78,
+      "maxError": 5.711933230976555e-18
+    },
+    "ucok-shoe-R": {
+      "samples": 100,
+      "maxError": 5.711933230976555e-18
+    },
+    "ucok-wrist-R": {
+      "samples": 208,
+      "maxError": 0
+    },
+    "ucok-wrist-L": {
+      "samples": 178,
+      "maxError": 0
+    }
+  },
+  "failures": [],
+  "fps": 24,
+  "sceneSha256": "caeb8ed20490373b1ad21119d53f46eeb10e30b1ebce75b1739d86837de6abb4",
+  "seatedFrames": 172,
+  "maxSeatGap": 3.7470027081099033e-16,
+  "seekChecks": 12,
+  "passed": true,
+  "elapsedMs": 6957
+}
