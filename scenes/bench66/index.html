@@ -467,7 +467,7 @@ function makeCharacter(cfg={}){
   const shR=new THREE.Object3D();shR.position.set(-0.235*b,0.46,0);torso.add(shR);
   const shL=new THREE.Object3D();shL.position.set(0.235*b,0.46,0);torso.add(shL);
   const limbs=new THREE.Group();scene.add(limbs);
-  const L1=0.30*s,L2=0.28*s,T1=0.43*s,T2=0.43*s;
+  const L1=0.30*s,L2=0.28*s,T1=0.47*s,T2=0.475*s;
   function makeArm(thumbSign){
     const upper=mesh(cap(0.064*s,L1-0.1*s),topMat,0,0,0,limbs);
     const fore=mesh(cap(0.052*s,L2-0.08*s),topMat,0,0,0,limbs);
@@ -538,7 +538,7 @@ function makeCharacter(cfg={}){
 }
 const udin=makeCharacter({build:1.18,scale:1.08,skin:0xc98a58,topStyle:'flannel',vest:true,
   pants:0x46536b,shoes:0x5d3d24,cap:true,capColor:0x2e5e8c,hairColor:0x2a1c12,mustache:true,browAngle:0.28});
-const ucok=makeCharacter({build:0.9,scale:1.0,skin:0xd99a63,top:0xf5c21c,topStyle:'hoodie',
+const ucok=makeCharacter({build:0.9,scale:1.055,skin:0xd99a63,top:0xf5c21c,topStyle:'hoodie',
   pants:0x27355c,shoes:0xe84a30,shoeToe:true,helmet:true,grin:true});
 function localPoint(ch,x,y,z){ch.root.updateMatrixWorld(true);return ch.root.localToWorld(V(x,y,z));}
 function localDir(ch,x,y,z){
@@ -744,7 +744,7 @@ const trackTank=new THREE.Group();bike.add(trackTank);
 const trackSeat=new THREE.Group();bike.add(trackSeat);
 {
   const sm=M(0x241c18,0.78);
-  const seat=mesh(box(0.62,0.09,0.28),sm,-0.5,0.93,0,trackSeat);seat.rotation.z=0.035;
+  const seat=trackSeat.userData.pad=mesh(box(0.62,0.09,0.28),sm,-0.5,0.93,0,trackSeat);seat.rotation.z=0.035;
   for(let i=0;i<7;i++){
     const rib=mesh(box(0.02,0.016,0.25),M(0x3a2e26,0.8),-0.76+i*0.085,0.97-i*0.003,0,trackSeat);
     rib.rotation.z=0.035;
@@ -976,11 +976,16 @@ function camTo(pos,look,fov=44){
   camera.fov=fov;camera.updateProjectionMatrix();
   camera.position.copy(pos);camera.lookAt(look);
 }
+const pad=trackSeat.userData.pad;
+function saddle(){
+ const at=pad.localToWorld(V(.025,.045,0));
+ return at.add(V(0,(.175*.78-.02-.92)*ucok.s,0));
+}
 function seatedUcok(throttle,lean,footDown,t){
-  ucok.root.position.set(-0.08+bike.position.x,0.04-0.14*footDown,0.065*lean);
-  ucok.root.rotation.set(lean*0.165,Math.PI/2,0);
-  ucok.torso.rotation.set(0.34+lean*0.14,0,0);
-  ucok.headG.rotation.set(track([[0,0.3],[1,0.08]],clamp(t,0,1)),0,0);
+  ucok.root.position.copy(saddle());
+  ucok.root.rotation.set(0,Math.PI/2,0);
+  ucok.torso.rotation.set(0.82+lean*0.08,0,0);
+  ucok.headG.rotation.set(-.54,0,0);
   bike.updateMatrixWorld(true);
   const pegR=bike.localToWorld(V(-0.05,0.37,0.27));
   const pegL=bike.localToWorld(V(-0.05,0.37,-0.27));
@@ -1071,11 +1076,11 @@ function setTime(raw){
  const phase=Math.min(t/2.9,1)*6;
  if(t<7.8){
   const f=1-(1-mount)**2.5;
-  const x=-.4-1.44*(1-phase/6)+.22*f;
-  ucok.root.position.set(x,.16*Math.sin(mount*Math.PI)+.04*mount-.02*Math.sin(phase*Math.PI)**2-.052*Math.sin(Math.PI*Math.min(1,phase/0.6)/2)**2*(1-smooth(2.62,2.9)),.8*(1-mount));
+  const anchor=saddle(),x=lerp(-.4-1.44*(1-phase/6),anchor.x,mount);
+  ucok.root.position.set(x,.16*Math.sin(mount*Math.PI)+anchor.y*mount+.075*(1-mount)-.02*Math.sin(phase*Math.PI)**2-.052*Math.sin(Math.PI*Math.min(1,phase/0.6)/2)**2*(1-smooth(2.62,2.9)),.8*(1-mount));
   ucok.root.rotation.set(0,lerp(1.57,2.02,smooth(2.3,2.9))+(Math.PI/2-2.02)*mount,0);
-  ucok.torso.rotation.set(.05+.29*f,.07*Math.sin(phase*Math.PI),.03*Math.sin(phase*Math.PI));
-  ucok.headG.rotation.set(.08+.1*reach-.1*mount,.16*Math.cos(t*2)*(1-reach),0);
+  ucok.torso.rotation.set(.05+.77*f,.07*Math.sin(phase*Math.PI),.03*Math.sin(phase*Math.PI));
+  ucok.headG.rotation.set(.08+.1*reach-.72*f,.16*Math.cos(t*2)*(1-reach),0);
   for(const side of ['L','R']){
    const left=side==='L',offset=left?0:1;
    let travel=0,lift=0;
@@ -1095,7 +1100,7 @@ function setTime(raw){
   }
  }else{
   seatedUcok(.62*rev,.18*Math.sin(Math.PI*ride),0,1);
-  if(drop>0)ucok.setLeg('R',lerpV(bike.localToWorld(V(-.05,.37,.27)),V(-.18,0,.20),drop),Math.PI/2);
+  if(drop>0)ucok.setLeg('R',lerpV(bike.localToWorld(V(-.05,.37,.27)),V(-.57,0,.204),drop),Math.PI/2);
   ucok.headG.rotation.y=-.24*drop;
  }
  blink(ucok,t);
@@ -1113,7 +1118,8 @@ function setTime(raw){
  }
  setOverlay({},t);$('sub').style.display='none';
  scene.updateMatrixWorld(true);
- state66={joints:Object.values(ucok.segPts).map(a=>a[2].toArray()),ride,phase,mount,turn,wheel:trackWheels.children[0].rotation.z,body:ucok.root.position.toArray(),visible:bike.visible&&ucok.root.visible&&trackTank.visible};
+ const pelvisLocal=pad.worldToLocal(ucok.pelvis.localToWorld(V(0,.02-.175*.78,0)));
+ state66={seat:pelvisLocal.toArray(),joints:Object.values(ucok.segPts).map(a=>a[2].toArray()),ride,phase,mount,turn,wheel:trackWheels.children[0].rotation.z,body:ucok.root.position.toArray(),visible:bike.visible&&ucok.root.visible&&trackTank.visible};
  if(!Q.has('poseOnly')){if(depthPass)depthPass();else renderer.render(scene,camera);}
 }
 
