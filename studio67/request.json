@@ -1,18 +1,11 @@
 {
-  "id": "klub40-dunia-p2-001",
-  "scene": "klub40-dunia-p2",
-  "duration": 67.375,
+  "id": "bang-udin-v1-gerak-001",
+  "scene": "bang-udin-v1-gerak",
+  "duration": 30,
   "fps": 24,
-  "resolution": "1080x1920",
+  "resolution": "720x1280",
   "mode": "auto",
   "shards": 8,
   "strict": false,
-  "keys": [
-    0,
-    320,
-    640,
-    960,
-    1280,
-    1600
-  ]
+  "keys": [72, 240, 360, 432, 576, 672]
 }
