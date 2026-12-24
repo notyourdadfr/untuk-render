@@ -1,11 +1,11 @@
 {
-  "id": "klub-napas-pendek-reveal-40-001",
+  "id": "klub-napas-pendek-reveal-40-002",
   "scene": "klub-napas-pendek-reveal-40",
   "duration": 101.625,
   "fps": 24,
   "resolution": "1080x1920",
   "mode": "auto",
-  "shards": 8,
+  "shards": 12,
   "strict": false,
   "keys": [
     0,
