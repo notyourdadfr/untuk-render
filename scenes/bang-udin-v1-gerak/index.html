@@ -1,0 +1,157 @@
+<!doctype html><html lang=id><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><link rel=icon href='data:,'><title>Tes Gerak Bang Udin V1</title><style>html,body{margin:0;background:#9fc3e0;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style></head><body>
+<script type=module>
+async function src(name,n){let s='';for(let i=0;i<n;i++)s+=await (await fetch('./'+name+'.'+i+'.txt')).text();return s;}
+const blob=s=>URL.createObjectURL(new Blob([s],{type:'text/javascript'}));
+const coreUrl=blob(await src('three.core.js',3));
+const modUrl=blob((await src('three.module.js',2)).split('./three.core.js').join(coreUrl));
+const bguUrl=blob((await src('BufferGeometryUtils.js',1)).split('./three.module.js').join(modUrl));
+const skelUrl=blob((await src('SkeletonUtils.js',1)).split('./three.module.js').join(modUrl));
+const gltfUrl=blob((await src('GLTFLoader.js',1)).split('./three.module.js').join(modUrl).split('./BufferGeometryUtils.js').join(bguUrl).split('./SkeletonUtils.js').join(skelUrl));
+const THREE=await import(modUrl);
+const {GLTFLoader}=await import(gltfUrl);
+const {WebGLRenderer,Scene,Color,Fog,PerspectiveCamera,HemisphereLight,DirectionalLight,MeshStandardMaterial,BoxGeometry,CylinderGeometry,Mesh,PlaneGeometry,SphereGeometry,Group,TorusGeometry,Vector3,Quaternion,PCFSoftShadowMap}=THREE;
+window.__GLB_B64=(await Promise.all([0,1,2,3,4,5,6,7].map(async i=>(await fetch('./glb'+i+'.txt')).text()))).join('');
+// Bang Udin V1 movement test, 30s, deterministic
+const W=720,H=1280;
+const renderer=new WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setSize(W,H);renderer.setPixelRatio(1);renderer.shadowMap.enabled=true;renderer.shadowMap.type=PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+const scene=new Scene();scene.background=new Color(0x9fc3e0);scene.fog=new Fog(0x9fc3e0,18,42);
+const camera=new PerspectiveCamera(40,W/H,.1,100);
+scene.add(new HemisphereLight(0xffffff,0x776655,2.0));
+const sun=new DirectionalLight(0xfff1d8,2.8);sun.position.set(4,7,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const M=c=>new MeshStandardMaterial({color:c,roughness:.85});
+function box(w,h,d,c,x,y,z,parent=scene){const m=new Mesh(new BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
+function cyl(r1,r2,h,c,x,y,z,parent=scene,seg=14){const m=new Mesh(new CylinderGeometry(r1,r2,h,seg),M(c));m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;}
+// ground + kampung backdrop
+const ground=new Mesh(new PlaneGeometry(60,60),M(0x7d7f7a));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+box(30,.02,4.4,0x4a4d52,0,.01,2.2); // road
+for(let i=-6;i<=6;i++)box(.9,.03,.14,0xf2e6b0,i*2,.03,2.2);
+// workshop facade behind
+box(11,4.6,.3,0x9aa3a8,0,2.3,-3.4);
+for(let i=0;i<22;i++)box(.18,4.6,.06,i%2?0x8b959c:0xaab3b9,-5.2+i*.5,2.3,-3.22);
+box(11.4,.5,.5,0x6b4a2f,0,4.85,-3.3);
+box(6.4,.85,.12,0x222222,0,4.15,-3.18);
+const sign=document.createElement('div');sign.textContent='BENGKEL BUDGET NAPAS';
+sign.style.cssText='position:fixed;top:9.5%;left:0;width:100%;text-align:center;font:900 34px Arial;color:#ffb347;text-shadow:2px 2px 0 #000;letter-spacing:1px;pointer-events:none';
+document.body.appendChild(sign);
+for(let i=0;i<5;i++){const t=cyl(.34,.34,.22,0x222222,-4.6,.36+i*.0,-2.7);t.rotation.x=Math.PI/2;t.position.y=.36;t.position.x=-4.6+i*.75;}
+cyl(.3,.3,.9,0x38618c,4.7,.45,-2.7);cyl(.3,.3,.9,0xb03a2e,4.05,.45,-2.75);
+box(1.6,.9,.7,0x7a5230,-3.6,.45,-2.6);box(1.2,.7,.6,0x8a6238,3.4,.35,-2.6);
+// trees / houses sides
+for(const x of[-7.5,7.5]){cyl(.14,.2,2.2,0x6b4a2f,x,1.1,-2);const s=new Mesh(new SphereGeometry(1.15,14,10),M(0x4e7d3a));s.position.set(x,2.9,-2);s.castShadow=true;scene.add(s);}
+// bike prop (simple, for grip test)
+const bike=new Group();scene.add(bike);
+function tube(a,b,rad,c,parent=bike){const d=new Vector3().subVectors(b,a);const m=new Mesh(new CylinderGeometry(rad,rad,d.length(),10),new MeshStandardMaterial({color:c,roughness:.45,metalness:.35}));m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(new Vector3(0,1,0),d.clone().normalize());m.castShadow=true;parent.add(m);return m;}
+const wheels=[];
+for(const x of[-.62,.62]){const w=new Mesh(new TorusGeometry(.31,.055,12,30),M(0x1d1d1d));w.position.set(x,.31,0);w.castShadow=true;bike.add(w);wheels.push(w);
+ for(let i=0;i<6;i++){const sp=tube(new Vector3(x,.31,0),new Vector3(x+Math.cos(i*Math.PI/3)*.29,.31+Math.sin(i*Math.PI/3)*.29,0),.012,0xcccccc);}}
+tube(new Vector3(-.62,.31,0),new Vector3(-.18,.78,0),.035,0x7a2020);
+tube(new Vector3(-.18,.78,0),new Vector3(.28,.82,0),.035,0x7a2020);
+tube(new Vector3(.28,.82,0),new Vector3(.62,.31,0),.03,0xcccccc);
+tube(new Vector3(-.1,.42,0),new Vector3(.28,.82,0),.035,0x7a2020);
+tube(new Vector3(-.62,.31,0),new Vector3(-.1,.42,0),.03,0x555555);
+const tank=new Mesh(new SphereGeometry(.24,22,16),new MeshStandardMaterial({color:0x8c2323,roughness:.3,metalness:.2}));tank.scale.set(1.25,.62,.72);tank.position.set(.05,.86,0);tank.castShadow=true;bike.add(tank);
+box(.52,.09,.27,0x5a3a22,-.34,.84,0,bike);
+box(.42,.34,.3,0x9a9a9a,-.02,.42,0,bike);
+tube(new Vector3(.30,1.06,-.40),new Vector3(.30,1.06,.40),.022,0x333333);
+tube(new Vector3(.28,.82,0),new Vector3(.30,1.06,0),.028,0xcccccc);
+const grips=[];
+for(const zz of[-.36,.36]){const g=new Mesh(new CylinderGeometry(.033,.033,.14,12),M(0x181818));g.rotation.x=Math.PI/2;g.position.set(.30,1.06,zz);bike.add(g);grips.push(g);}
+bike.rotation.y=-.5;bike.position.set(.05,0,.15);
+// subtitle
+const sub=document.createElement('div');sub.setAttribute('data-subtitle','');
+sub.style.cssText='position:fixed;left:8%;width:84%;top:78%;text-align:center;font:900 40px Arial;color:#fff;text-shadow:3px 3px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000;pointer-events:none;line-height:1.15';
+document.body.appendChild(sub);
+const title=document.createElement('div');
+title.style.cssText='position:fixed;top:4%;left:0;width:100%;text-align:center;font:900 44px Arial;color:#fff;text-shadow:3px 3px 0 #000;pointer-events:none';
+document.body.appendChild(title);
+// load GLB pure from base64
+const bin=Uint8Array.from(atob(window.__GLB_B64),c=>c.charCodeAt(0));
+const gltf=await new GLTFLoader().parseAsync(bin.buffer,'');
+const model=gltf.scene;scene.add(model);
+model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+const B={};model.traverse(o=>{if(o.isBone)B[o.name]=o;});
+const baseQ={};for(const k in B)baseQ[k]=B[k].quaternion.clone();
+function reset(){for(const k in B)B[k].quaternion.copy(baseQ[k]);model.position.set(0,0,0);model.rotation.set(0,0,0);
+ model.traverse(o=>{if(o.isMesh&&o.morphTargetInfluences)o.morphTargetInfluences.fill(0);});}
+function rotM(name,ax,ay,az,ang){name=name.replace('.','');const b=B[name];if(!b)return;model.updateMatrixWorld(true);
+ const axis=new Vector3(ax,ay,az).normalize().applyQuaternion(model.getWorldQuaternion(new Quaternion()));
+ const bw=b.getWorldQuaternion(new Quaternion());
+ const nw=new Quaternion().setFromAxisAngle(axis,ang).multiply(bw);
+ const pw=b.parent.getWorldQuaternion(new Quaternion());
+ b.quaternion.copy(pw.invert().multiply(nw));model.updateMatrixWorld(true);}
+const pitch=(n,a)=>rotM(n,1,0,0,a),roll=(n,a)=>rotM(n,0,0,1,a),yaw=(n,a)=>rotM(n,0,1,0,a);
+function morph(name,v){model.traverse(o=>{if(o.isMesh&&o.morphTargetDictionary&&name in o.morphTargetDictionary)o.morphTargetInfluences[o.morphTargetDictionary[name]]=v;});}
+function curl(side,amt){for(const f of['Index','Middle','Ring','Pinky','Thumb'])for(let i=1;i<=3;i++)pitch(`${f}${i}.${side}`,amt*(f=='Thumb'?.45:(i==1?1.0:.85)));}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const ss=(a,b,t)=>{const x=clamp((t-a)/(b-a),0,1);return x*x*(3-2*x);};
+const lerp=(a,b,x)=>a+(b-a)*x;
+function armsDown(swing=0){pitch('UpperArm.L',swing);roll('UpperArm.L',-.5);pitch('Forearm.L',-.3);
+ pitch('UpperArm.R',-swing);roll('UpperArm.R',.5);pitch('Forearm.R',-.45);}
+function armsGrip(){yaw('UpperArm.L',-.85);pitch('UpperArm.L',-.16);roll('UpperArm.L',-.12);pitch('Forearm.L',-.18);
+ yaw('UpperArm.R',.85);pitch('UpperArm.R',-.16);roll('UpperArm.R',.12);pitch('Forearm.R',-.18);curl('L',1);curl('R',1);}
+function legsSit(){pitch('Thigh.L',-1.25);roll('Thigh.L',.18);pitch('Shin.L',1.15);
+ pitch('Thigh.R',-1.25);roll('Thigh.R',-.18);pitch('Shin.R',1.15);}
+let currentT=0;
+function setTime(t){currentT=t;
+ reset();bike.visible=true;
+ let camP,camL,subT='',titleT='';
+ if(t<7){ // walk toward camera-left to center
+  const ph=t*4.6,s=Math.sin(ph);
+  model.position.set(lerp(-1.6,-.2,ss(0,7,t)),Math.abs(Math.cos(ph))*.045,.7);
+  model.rotation.y=.5;
+  pitch('Thigh.L',-.62*s);pitch('Shin.L',Math.max(0,.75*Math.sin(ph-1.1))+.08);pitch('Foot.L',.25*s);
+  pitch('Thigh.R',.62*s);pitch('Shin.R',Math.max(0,-.75*Math.sin(ph-1.1))+.08);pitch('Foot.R',-.25*s);
+  armsDown(.45*s);yaw('Pelvis',.08*s);yaw('Chest',-.1*s);yaw('Head',.18);
+  bike.visible=false;titleT='TES GERAK BANG UDIN V1';subT='Jalan dulu nyuk, rig sendinya jalan.';
+  camP=[2.5,1.55,4.6];camL=[-.5,.95,.4];
+ }else if(t<13){ // squat service
+  const k=ss(7,8.2,t)*(1-ss(12,13,t));
+  model.position.set(-.9,-.42*k,.75);model.rotation.y=.85;
+  pitch('Thigh.L',-1.9*k);roll('Thigh.L',.25*k);pitch('Shin.L',2.0*k);
+  pitch('Thigh.R',-1.9*k);roll('Thigh.R',-.25*k);pitch('Shin.R',2.0*k);
+  pitch('Pelvis',.35*k);pitch('Spine',.3*k);pitch('Chest',.25*k);pitch('Head',-.35*k);yaw('Head',.25);
+  yaw('UpperArm.L',-.5*k);pitch('UpperArm.L',-.7*k);roll('UpperArm.L',-.2);pitch('Forearm.L',-.7*k);curl('L',.8*k);
+  pitch('UpperArm.R',.2*k);roll('UpperArm.R',.5);pitch('Forearm.R',-.25*k);
+  bike.visible=true;titleT='JONGKOK SERVIS';subT='Jongkok bisa, lutut sama pinggul nekuk.';
+  camP=[2.7,1.35,4.4];camL=[-.4,.65,.5];
+ }else if(t<21){ // sit bike grip + throttle
+  const k=ss(13,14.2,t);
+  model.rotation.y=Math.PI/2-.5;model.position.set(-.13,.13*k,.06);
+  legsSit();armsGrip();
+  const thr=t>16?Math.sin((t-16)*3.2)*.16*ss(16,16.6,t):0;
+  pitch('Hand.R',thr);pitch('Chest',.14);pitch('Head',-.06);yaw('Head',.25);
+  if(t>16)for(const w of wheels)w.rotation.z-=0; // static test, no travel
+  titleT='DUDUK + GRIP STANG';subT=t<16?'Naik motor, tangan nge-grip stang.':'Gas diputar, jari tetap ngunci grip.';
+  camP=[3.1,1.65,4.2];camL=[0,.88,.1];
+ }else{ // talk vowels
+  model.position.set(0,0,.55);model.rotation.y=.28;
+  const seq=['A','I','U','E','O','MBP'];const idx=Math.floor((t-21)/1.4)%seq.length;const v=seq[idx];
+  morph(v,1);morph('Smile',.3);morph('BrowUp.L',.4);morph('BrowUp.R',.4);
+  if(Math.floor(t*2)%7==0){morph('Blink.L',.85);morph('Blink.R',.85);}
+  const g=Math.sin(t*2.4);
+  yaw('UpperArm.L',-.45);pitch('UpperArm.L',-.55+.18*g);roll('UpperArm.L',-.25);pitch('Forearm.L',-.95);
+  yaw('UpperArm.R',.45);pitch('UpperArm.R',-.55-.18*g);roll('UpperArm.R',.25);pitch('Forearm.R',-1.1);curl('R',.3);
+  yaw('Head',.22+.08*Math.sin(t*1.7));pitch('Head',.05);
+  bike.visible=false;titleT='LIPSYNC A I U E O';subT='Vokal: '+v+' — mulut ngikutin shape key.';
+  camP=[.85,1.66,2.35];camL=[0,1.42,.4];
+ }
+ title.textContent=titleT;sub.textContent=subT;
+ camera.position.set(...camP);camera.lookAt(...camL);
+ renderer.render(scene,camera);
+}
+window.setTime=setTime;
+window.__ready=true;
+window.__studio67={ready:true,duration:30,camera,seek:setTime,
+ probe(){model.updateMatrixWorld(true);bike.updateMatrixWorld(true);
+  const hp=s=>{const v=new Vector3();B['Hand'+s].getWorldPosition(v);return[v.x,v.y,v.z];};
+  const gp=i=>{const v=new Vector3();grips[i].getWorldPosition(v);return[v.x,v.y,v.z];};
+  return{points:[{name:'handL',position:hp('L')},{name:'handR',position:hp('R')},{name:'gripL',position:gp(0)},{name:'gripR',position:gp(1)}],
+   contacts:(currentT>=13&&currentT<21)?[{name:'gripL',a:hp('L'),b:gp(0),tolerance:.55},{name:'gripR',a:hp('R'),b:gp(1),tolerance:.55}]:[]};}};
+setTime(0);
+if(!new URLSearchParams(location.search).has('render')){
+ let start=performance.now();(function loop(now){setTime(((now-start)/1000)%30);requestAnimationFrame(loop);})(start);
+}
+
+</script></body></html>
