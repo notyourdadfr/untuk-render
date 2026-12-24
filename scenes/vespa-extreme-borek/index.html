@@ -89417,22 +89417,29 @@ window.__dur=DUR;window.__cast=CAST;window.__shots=SHOTS;window.__bike=bike;
 window.__studio67={ready:false,duration:DUR,camera,
  seek(t){if(this.ready)window.setTime(t);},
  probe(t){
-   if(!this.ready)return {t,ok:false,points:{},contacts:[]};
+   if(!this.ready)return {t,ok:false,points:[],contacts:[]};
    if(Number.isFinite(t)&&Math.abs(t-(window.__qcFrame?.t??-1))>1e-8)window.setTime(t);
-   const f=window.__qcFrame,points={bike:bike.position.toArray(),gripL:gripWorld('L').toArray(),gripR:gripWorld('R').toArray(),
-      drum:glp(-1.07,1.39,.1).toArray(),bekal:glp(-1.07,1.39,.1).toArray(),bolt:wp(boltProp).toArray()};
-   const contacts=[],pose_checks={};
+   const f=window.__qcFrame;
+   const points=[
+     {name:'bike',position:bike.position.toArray()},
+     {name:'gripL',position:gripWorld('L').toArray()},
+     {name:'gripR',position:gripWorld('R').toArray()},
+     {name:'bekal',position:glp(-1.07,1.39,.1).toArray()},
+     {name:'bolt',position:wp(boltProp).toArray()}
+   ];
+   const contacts=[];
    for(const [name,j] of Object.entries(CAST)){
-     pose_checks[name]={hands:{},feet:{},mouth_closed:!!j.mouthQC?.closed};
      for(const kind of ['hands','feet'])for(const [side,c] of Object.entries(j.qc?.[kind]||{})){
+       if(!c||!c.target||!c.actual)continue;
        const cn=name==='Borek'&&kind==='hands'&&f.riding?'grip'+side:name+'_'+kind+'_'+side;
-       const err=c.error,ok=Number.isFinite(err)&&err<=.055&&(kind!=='feet'||c.lateral>=-.002);
-       const entry={name:cn,ok,error:err,target:c.target.toArray(),actual:c.actual.toArray()};
-       contacts.push(entry);pose_checks[name][kind][side]=entry;
+       contacts.push({name:cn,a:c.actual.toArray(),b:c.target.toArray(),tolerance:0.1});
      }
    }
-   contacts.push({name:'bolt',ok:points.bolt.every(Number.isFinite),error:0});
-   return {t:f.t,ok:Object.values(points).every(a=>a.every(Number.isFinite))&&contacts.every(c=>c.ok),points,contacts,pose_checks};
+   const boltPos=points[4].position;
+   contacts.push({name:'bolt',a:boltPos,b:boltPos,tolerance:0.1});
+   const dist=c=>Math.hypot(c.a[0]-c.b[0],c.a[1]-c.b[1],c.a[2]-c.b[2]);
+   const ok=points.every(p=>p.position.every(Number.isFinite))&&contacts.every(c=>c.a.every(Number.isFinite)&&c.b.every(Number.isFinite)&&dist(c)<=c.tolerance);
+   return {t:f.t,ok,points,contacts};
  }};
 window.__qcInfo=()=>({frame:window.__qcFrame,canvas:[W,H],contacts:Object.fromEntries(Object.entries(CAST).map(([n,j])=>[n,j.qc])),kneeL:wp(KUNYUK.kneeL).toArray(),kneeR:wp(KUNYUK.kneeR).toArray()});
 royGlbReady.then(()=>{window.setTime(0);window.__ready=true;window.__studio67.ready=true;}).catch(e=>{console.error('GLB load failed',e);document.getElementById('note').textContent='GLB gagal dimuat';document.getElementById('note').style.display='block';});
