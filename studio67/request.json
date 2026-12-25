@@ -1,11 +1,20 @@
 {
-  "id": "bang-udin-v1-gerak-001",
-  "scene": "bang-udin-v1-gerak",
-  "duration": 30,
+  "id": "ditilang-stang-001",
+  "scene": "ditilang-stang",
+  "duration": 75.042,
   "fps": 24,
-  "resolution": "720x1280",
+  "resolution": "1080x1920",
   "mode": "auto",
-  "shards": 8,
+  "shards": 12,
   "strict": false,
-  "keys": [72, 240, 360, 432, 576, 672]
+  "keys": [
+    0,
+    360,
+    720,
+    1080,
+    1440,
+    1800
+  ],
+  "caption": "Stang setinggi harapan, nyali langsung ciut 😭\n\nBimo bangga stangnya menjulang, knalpotnya BRONG. Nadia bilang di internet itu keren. Pak Rudi bilang keren di layar belum tentu aman di jalan. Bang Udin yang benerin: stang sejajar bahu, spion dua, knalpot wajar.\n\nMenurut lo stang tinggi itu gaya, atau nyusahin diri sendiri? Debat di komen 👇\n\n#motorcustom #stangtinggi #ditilang #bengkelbudgetnapas #debatmotor #kampungujung",
+  "pin": "PIN DEBAT 👇\nTim GAYA: stang tinggi itu identitas, yang penting pede! 🔥\nTim FUNGSI: tangan pegal, kendali kurang, spion wajib dua 😭\nLo tim mana? Kasih alasan paling masuk akal, yang paling rame gue bacain di episode berikutnya."
 }
