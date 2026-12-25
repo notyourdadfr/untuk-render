@@ -7,8 +7,8 @@ html,body{margin:0;padding:0;background:#10161e;overflow:hidden;height:100%}
 #wrap{position:relative;width:min(100vw,56.25vh);height:min(177.78vw,100vh);overflow:hidden;background:#18202a}
 canvas{display:block;width:100%;height:100%}
 #vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 44%,transparent 62%,rgba(8,14,22,.38) 100%)}
-#badge{display:none;position:absolute;left:50%;transform:translateX(-50%);top:4.5%;max-width:84%;background:#14100c;color:#ffb340;border:3px solid #f2761d;font-family:DejaVu Sans,Arial,sans-serif;font-weight:900;font-size:clamp(13px,3.6vw,38px);padding:.32em .85em;border-radius:999px;white-space:nowrap;z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.55)}
-#big{position:absolute;left:8%;right:8%;top:5.5%;text-align:center;font-family:DejaVu Sans,Arial,sans-serif;font-weight:900;font-size:clamp(28px,9.2vw,104px);line-height:1.05;color:#fff;text-shadow:0 6px 0 rgba(10,14,20,.92),0 14px 36px rgba(0,0,0,.75);transform-origin:50% 0;z-index:5;pointer-events:none}
+#badge{display:none;position:absolute;left:50%;transform:translateX(-50%);top:3.6%;max-width:78%;background:#14100c;color:#ffb340;border:3px solid #f2761d;font-family:DejaVu Sans,Arial,sans-serif;font-weight:900;font-size:clamp(12px,3.15vw,34px);padding:.30em .78em;border-radius:999px;white-space:nowrap;z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.55)}
+#big{position:absolute;left:10%;right:10%;top:6.2%;text-align:center;font-family:DejaVu Sans,Arial,sans-serif;font-weight:900;font-size:clamp(28px,9.2vw,104px);line-height:1.05;color:#fff;text-shadow:0 6px 0 rgba(10,14,20,.92),0 14px 36px rgba(0,0,0,.75);transform-origin:50% 0;z-index:5;pointer-events:none}
 #big .small{font-size:.52em;color:#ffb340}
 #karaoke{position:absolute;left:10%;right:10%;bottom:16.5%;text-align:center;font-family:DejaVu Sans,Arial,sans-serif;font-weight:900;font-size:clamp(15px,4.15vw,46px);line-height:1.24;color:#fff;text-shadow:0 4px 0 rgba(10,14,20,.95),0 8px 26px rgba(0,0,0,.85);z-index:6;pointer-events:none}
 #karaoke .who{display:block;color:#ffb340;font-size:.58em;letter-spacing:.08em;margin-bottom:.12em}
@@ -16,7 +16,7 @@ canvas{display:block;width:100%;height:100%}
 #karaoke .punch{color:#ffe600}
 #karaoke .punch.on{color:#ffe600;text-decoration:underline;text-decoration-thickness:.09em;text-underline-offset:.12em}
 #labels{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}
-.pill{position:absolute;transform:translate(-50%,-115%);background:#14100c;color:#fff;border:3px solid #f2761d;font-family:DejaVu Sans,Arial,sans-serif;font-weight:900;font-size:clamp(12px,3.4vw,36px);padding:.22em .7em;border-radius:999px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.6)}
+.pill{position:absolute;max-width:76%;transform:translate(-50%,-115%);background:#14100c;color:#fff;border:3px solid #f2761d;font-family:DejaVu Sans,Arial,sans-serif;font-weight:900;font-size:clamp(11px,3vw,32px);padding:.20em .62em;border-radius:999px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.6)}
 .pill.hot{background:#f2761d;color:#fff}
 #controls{position:absolute;left:4%;right:4%;bottom:2.2%;display:flex;gap:10px;align-items:center;z-index:7;background:rgba(10,14,20,.72);border:2px solid rgba(255,179,64,.55);border-radius:999px;padding:8px 14px}
 #play{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:0;background:#f2761d;color:#fff;font-size:19px;font-weight:900;cursor:pointer}
@@ -87725,8 +87725,8 @@ const JOINT_LIMITS = {
 const GRIP_PRESETS = {
   open:      { Index: 0.05, Middle: 0.05, Ring: 0.05, Pinky: 0.05, Thumb: 0.10, oppose: 0.15, spread: -0.55 },
   openPalm:  { Index: 0.04, Middle: 0.04, Ring: 0.06, Pinky: 0.08, Thumb: 0.06, oppose: -0.35, spread: -0.35 },
-  handlebar: { Index: 1.02, Middle: 1.04, Ring: 1.08, Pinky: 1.14, Thumb: 0.52, oppose: 1.00, spread: 0.85 },
-  throttle:  { Index: 0.96, Middle: 0.98, Ring: 1.02, Pinky: 1.08, Thumb: 0.48, oppose: 1.00, spread: 0.85 },
+  handlebar: { Index: 1.16, Middle: 1.18, Ring: 1.22, Pinky: 1.28, Thumb: 0.58, oppose: 1.08, spread: 0.90 },
+  throttle:  { Index: 1.10, Middle: 1.12, Ring: 1.16, Pinky: 1.22, Thumb: 0.54, oppose: 1.08, spread: 0.90 },
   // clutch/brake: index+middle reach for the lever, ring+pinky keep the grip
   clutch:    { Index: 0.24, Middle: 0.24, Ring: 1.08, Pinky: 1.14, Thumb: 0.52, oppose: 1.00, spread: 0.70 },
   wrench:    { Index: 1.16, Middle: 1.18, Ring: 1.22, Pinky: 1.28, Thumb: 0.58, oppose: 1.05, spread: 0.90 },
@@ -89113,7 +89113,7 @@ const SCHEDULE=[
  {id:'l9',who:'Bang Udin',start:67.571,end:72.201,text:"Stang tinggi itu gaya... atau nyusahin diri sendiri? Menurut lo yang mana?"},
 ];
 const L={};for(const l of SCHEDULE)L[l.id]=l;
-const DUR=75.042; // schedule.json duration persis
+const DUR=1801/24; // 75.041667 pas grid frame // schedule.json duration persis
 const SH=[0,6.304,17.954,23.274,28.894,39.265,53.127,61.801,DUR]; // shots schedule.json
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,f)=>a+(b-a)*f;
@@ -89153,8 +89153,11 @@ function setPills(list){
     const p=list[i],v=V3(p.pos).project(cam);
     d.style.display='block';d.textContent=p.txt;
     d.className='pill'+(p.hot?' hot':'');
-    d.style.left=clamp((v.x*.5+.5)*100,19,81)+'%';d.style.top=clamp((-v.y*.5+.5)*100,13,68)+'%';
-    d.style.transform=`translate(-50%,-115%) scale(${p.scale||1})`;
+    const sc=(p.scale||1)*.92,wrapW=elLabels.clientWidth||1080,wrapH=elLabels.clientHeight||1920;
+    const halfW=((d.offsetWidth*sc)/2)/wrapW*100+8,halfH=((d.offsetHeight*sc)/wrapH*100)+1;
+    d.style.left=clamp((v.x*.5+.5)*100,Math.min(50,halfW),Math.max(50,100-halfW))+'%';
+    d.style.top=clamp((-v.y*.5+.5)*100,Math.max(14,halfH),64)+'%';
+    d.style.transform=`translate(-50%,-115%) scale(${sc})`;
   });
 }
 
@@ -89456,14 +89459,14 @@ function solveArm(c,side,target,name){
   activeHands.push({char:c.name,...c.ik[side].probe()});
   const e=c.ik[side].contactEntry(name);if(e&&(target.weight??1)>=.85&&Math.hypot(e.a[0]-e.b[0],e.a[1]-e.b[1],e.a[2]-e.b[2])<=.075)activeContacts.push(e);
 }
-function gripTarget(anchor,group,preset,weight=1){
+function gripTarget(anchor,group,preset,weight=1,wristAlign=.92){
   group.updateMatrixWorld(true);
   const center=anchor.getWorldPosition(new T.Vector3());
   const axis=V(0,0,-1).transformDirection(anchor.matrixWorld).normalize();
   const forward=V(1,-.12,0).transformDirection(group.matrixWorld).normalize();
   // radius grip asli .031 + rusuk; telapak di permukaan, jari melingkari,
   // ibu jari oposisi di sisi berlawanan, pergelangan netral (wristAlign solver)
-  return {center,axis,forward,preset,radius:.034,weight};
+  return {center,axis,forward,preset,radius:.034,weight,wristAlign};
 }
 function pointTarget(center,axis,forward,preset='relax',radius=.02,weight=1,extra={}){
   return {center,axis,forward,preset,radius,weight,...extra};}
@@ -89484,9 +89487,9 @@ function phoneTargets(weight=1){
     right.clone().multiplyScalar(fwdSign),
     'phone',.009,weight,
     {wristAlign:.55,elbowDown:true,kOut:.9,kDown:2.8,poleOut:.7,poleDown:1.5}); // pole siku anatomis default solver: keluar-bawah-belakang
-  return {L:mk(-1,1,1),R:mk(1,-1,-1)};
+  return {L:mk(1,1,-1),R:mk(-1,-1,1)}; // sisi anatomis: kiri di tepi kiri HP dari pemegang
 }
-function setPhone(x,y,z,yaw,pitch=0){phone.position.set(x,y-.12,z);phone.rotation.set(pitch,yaw,0);
+function setPhone(x,y,z,yaw,pitch=0){phone.scale.setScalar(1.8);phone.position.set(x,y,z);phone.rotation.set(pitch,yaw,0);
   phone.updateMatrixWorld(true);}
 
 // ---------- Pak Rudi pose parametrik (dari poseRudi V4) ----------
@@ -89587,7 +89590,7 @@ window.setTime=function(tRaw){
   wrench.visible=false;meterCase.visible=false;tape.visible=false;wallet.visible=false;
   hearts.forEach(h=>h.visible=false);puffs.forEach(p=>p.visible=false);
   tripod.visible=false;
-  if(window.__banner)window.__banner.visible=shot===6||shot===7;
+  if(window.__banner)window.__banner.visible=shot===6||shot===7; // shot8 judul debat bersih
   if(window.__workshop)window.__workshop.visible=shot>=6;
   if(window.__intersection)window.__intersection.visible=shot<6;
   rudi.root.position.set(4.7,0,-.3);rudi.root.rotation.set(0,-1.2,0);rudiPose({mouth:0,t});
@@ -89597,11 +89600,11 @@ window.setTime=function(tRaw){
   if(shot===1){
     // Bimo lewat ape hanger, Nadia matic ngerekam, gelas warung getar
     const f=easeIO(u),bx=lerp(-2.9,.85,f),bz=1.55;
-    setFix(0,0,0);barGroup.rotation.z=-.24; // ape hanger menjulang ekstra (grip ikut anchor)
-    setBike(bx,bz,0,.06*Math.sin(t*2.2),bx*2.9,-.9);
-    const sp=seatPos(bike,-.50,0);
-    setActor(bimo,sp.x,bz,Math.PI/2,.015+Math.sin(t*17)*.006);
-    const bp={...POSE.ride,headYaw:.35+Math.sin(t*1.3)*.12,headPitch:-.30,spine:-.04,chest:-.02}; // pose nyerah: kepala dongak, tangan di atas
+    setFix(0,0,0);barGroup.rotation.z=.22; // ape hanger tetap tinggi, jarak bahu-grip bikin siku flex 30-45
+    setBike(bx,bz,0,.018*Math.sin(t*2.2),bx*2.9,-.9);
+    const sp=seatPos(bike,-.70,0);
+    setActor(bimo,sp.x,bz+.035,Math.PI/2,.012+Math.sin(t*17)*.002);
+    const bp={...POSE.ride,headYaw:.35+Math.sin(t*1.3)*.12,headPitch:-.22,spine:-.06,chest:-.01,chestYaw:0,elbowL:.55,elbowR:.55,armFwdL:1.05,armFwdR:1.05}; // pose nyerah: kepala dongak, tangan di atas
     applyPose(bimo,bp);
     solveArm(bimo,'L',gripTarget(gripAnchors.L,bike,'handlebar'),'bimoGripL');
     solveArm(bimo,'R',gripTarget(gripAnchors.R,bike,'throttle'),'bimoGripR');
@@ -89611,7 +89614,7 @@ window.setTime=function(tRaw){
     setActor(nadia,msp.x,mz,Math.PI/2-.18,.01);
     applyPose(nadia,{...POSE.rideMatic,headYaw:.3,armDownR:.4,armFwdR:1.15,elbowR:.15});
     solveArm(nadia,'L',gripTarget(maticGrip.L,matic,'handlebar'),'nadiaGripL');
-    setPhone(mx+.26,1.38,mz+.40,Math.PI/2+.5,-.08);
+    setPhone(mx+.18,1.38,mz+.32,Math.PI/2+.5,-.08);
     solveArm(nadia,'R',phoneTargets().R,'nadiaPhoneR');
     glassShake=clamp(1-Math.abs(bx-2.6)/2.6,0,1);
     const whip=seg(u,.78,1);
@@ -89640,17 +89643,17 @@ window.setTime=function(tRaw){
     applyPose(bimo,blendPose({...POSE.ride,headYaw:.3},
       {...POSE.stand,headYaw:-.25,headPitch:.14,armFwdR:.7,armDownR:.75},dis));
     if(dis<.98)solveArm(bimo,'L',gripTarget(gripAnchors.L,bike,'handlebar',1-dis*.4),'bimoGripL');
-    if(dis<.6)solveArm(bimo,'R',gripTarget(dis>.7?nearGrip():gripAnchors.R,bike,'handlebar'),'bimoGripR');
+    if(dis<.92)solveArm(bimo,'R',gripTarget(gripAnchors.R,bike,'handlebar',1-dis*.35),'bimoGripR');
     // Nadia berhenti + turun
-    const nf=easeIO(seg(u,0,.36)),mx=lerp(-1.05,-.95,nf),mz=lerp(2.95,2.55,nf);
+    const nf=easeIO(seg(u,0,.36)),mx=lerp(-.72,-.62,nf),mz=lerp(2.30,2.05,nf);
     setMatic(mx,mz,lerp(0,-.12,nf),mx*3.8);
     const ndis=ease(seg(u,.34,.56));
     const msp=seatPos(matic,-.28,-.12);
-    setActor(nadia,lerp(msp.x,.02,ndis),lerp(mz,2.80,ndis),
+    setActor(nadia,lerp(msp.x,.02,ndis),lerp(mz,2.62,ndis),
       lerp(Math.PI/2-.3,.30,ndis),lerp(.01,0,ndis)+Math.sin(ndis*Math.PI)*.06);
     applyPose(nadia,blendPose(POSE.rideMatic,{...POSE.stand,headYaw:.15},ndis));
     if(ndis<.6)solveArm(nadia,'L',gripTarget(maticGrip.L,matic,'handlebar',1-ndis),'nadiaGripL');
-    setPhone(lerp(mx+.14,.10,ndis),lerp(1.38,1.34,ndis),lerp(mz-.02,3.06,ndis),
+    setPhone(lerp(mx+.24,.16,ndis),lerp(1.48,1.50,ndis),lerp(mz+.26,3.18,ndis),
       lerp(Math.PI/2+.5,.35,ndis),-.05);
     const pt=phoneTargets();
     solveArm(nadia,'R',pt.R,'nadiaPhoneR');
@@ -89661,7 +89664,7 @@ window.setTime=function(tRaw){
     rudi.root.position.set(rx,0,rz);rudi.root.rotation.set(0,lerp(-1.25,-.82,rf),0);
     const speaking=t>=L.l2.start;
     rudiPose({walking:rf<1,walk:t*6.2,stop:seg(u,.30,.45)*(1-seg(u,.62,.75)),
-      point:seg(u,.62,.78),headYaw:.18,torsoYaw:-.06,mouth:rudiLips(t),t});
+      point:seg(u,.62,.78),headYaw:.18+Math.sin(t*1.7)*.08,torsoYaw:-.06+Math.sin(t*1.3)*.04,mouth:rudiLips(t),t});
     setActor(udin,-6.5,-3.9,.4);applyPose(udin,POSE.stand); // di pintu bengkel, belum masuk frame
     camAt(mix3([.72,1.80,9.4],[.74,1.70,8.8],ease(u)),[.74,1.04,1.45],46);
     const lp=seg(t,L.l2.start+4.15,L.l2.end-.35); // sinkron: stang->knalpot->spion
@@ -89679,12 +89682,11 @@ window.setTime=function(tRaw){
     setMatic(-.95,2.55,-.12,-3.6);
     setActor(bimo,1.38,1.42,.95);
     const shake=Math.sin(t*23)*.012*seg(t,L.l3.start,L.l3.start+1.5);
-    applyPose(bimo,{...POSE.stand,headYaw:-.30+shake,headPitch:.10,
-      chestYaw:-.12,armFwdL:.22,armDownL:.94,elbowL:.78,armFwdR:.7,armDownR:.75});
+    applyPose(bimo,{...POSE.stand,headYaw:-.30+shake+Math.sin(t*1.9)*.07,headPitch:.10+Math.sin(t*2.4)*.04,chestYaw:-.12+Math.sin(t*1.5)*.05,chest:.06+Math.sin(t*2.1)*.025});
     // Bimo berdiri: kedua lengan rileks, tidak menyilang muka
     wallet.visible=false; // dompet dibuang (QC Arya): tangan kiri natural menggantung
-    setActor(nadia,.02,2.80,.30);applyPose(nadia,{...POSE.stand,headYaw:.2});
-    setPhone(.10,1.34,3.06,.35,-.05);
+    setActor(nadia,.02,2.62,.30);applyPose(nadia,{...POSE.stand,headYaw:.2+Math.sin(t*1.6)*.06,chest:.05+Math.sin(t*2.0)*.02});
+    setPhone(.16+Math.sin(t*1.8)*.015,1.50+Math.sin(t*2.3)*.012,3.18,.35,-.05);
     const pt=phoneTargets();solveArm(nadia,'L',pt.L,'nadiaPhoneL');solveArm(nadia,'R',pt.R,'nadiaPhoneR');
     rudi.root.position.set(2.35,0,1.55);rudi.root.rotation.set(0,-.82,0);
     rudiPose({point:.85,headYaw:.15,mouth:0,t});
@@ -89696,44 +89698,44 @@ window.setTime=function(tRaw){
   else if(shot===4){
     // close-up Nadia + HP komen generik + hati melayang
     setFix(0,0,0);setBike(1.55,.78,-.28,.30,4.5,.5);setMatic(-.95,2.55,-.12,-3.6);
-    setActor(nadia,.02,2.80,.38);
+    setActor(nadia,.02,2.62,.38);
     applyPose(nadia,{...POSE.stand,headYaw:-.18,headPitch:-.04,chestYaw:.1,
-      armFwdR:1.05,armDownR:.55,elbowR:.35,armFwdL:.9,armDownL:.7,elbowL:.5});
+      armFwdR:1.05,armDownR:.55,elbowR:.35,armFwdL:.9,armDownL:.7,elbowL:.5,chest:.08+Math.sin(t*2.2)*.03});
     // layar HP menghadap kamera/Pak Rudi; dua tangan genggam belakang bodi,
     // jari melingkari tepi, ibu jari di tepi depan, siku nekuk
-    setPhone(.13,1.36,3.05,Math.PI+.30,-.06);
+    setPhone(.11,1.47,3.16,Math.PI+.30,-.06);
     const pt4=phoneTargets();
     solveArm(nadia,'R',pt4.R,'nadiaPhoneR');
     solveArm(nadia,'L',pt4.L,'nadiaPhoneL');
     hearts.forEach((h,i)=>{const ph=(t*.55+i/6)%1;h.visible=true;
-      h.position.set(.16+Math.sin(i*2.4+t)*.16,1.52+ph*.58,3.22); // ikon hati di safe area
+      h.position.set(.52+Math.sin(i*2.4+t)*.13,1.78+ph*.5,3.22); // ikon hati di safe area
       h.material.opacity=.95*(1-ph);h.scale.setScalar(.075+ph*.05);});
     setActor(bimo,1.38,1.42,.95);
-    applyPose(bimo,{...POSE.stand,headYaw:-.45,headPitch:.06,armFwdR:.7,armDownR:.75});
+    applyPose(bimo,{...POSE.stand,headYaw:-.45,headPitch:.06});
     // Bimo berdiri: lengan rileks
     rudi.root.position.set(2.24,0,2.02);rudi.root.rotation.set(0,-.82,0);
     rudiPose({point:.4,headYaw:.3,mouth:0,t});
     setActor(udin,-6.5,-3.9,.4);applyPose(udin,POSE.stand);
     const hp=boneWorld(nadia,'Head');
     camAt(mix3([-.42,1.72,6.9],[-.30,1.66,6.5],ease(u)),[hp.x+.34,hp.y-.38,hp.z+.1],40);
-    pills=[{txt:'komen: KEREN!',pos:[.40,1.92,3.18],hot:true}];
+    pills=[{txt:'komen: KEREN!',pos:[.58,2.08,3.18],hot:true}];
   }
   else if(shot===5){
     // medium trio: Bimo naik lagi peragain grip di atas bahu, bahu pegal
     setFix(0,0,0);setMatic(-.95,2.55,-.12,-3.6);
-    const mount=ease(seg(u,.04,.22))*(1-ease(seg(u,.86,.99)));
-    setBike(1.55,.78,-.28,lerp(.30,.12,mount),4.5,lerp(.5,-.9,mount));
-    const demo=mount,pegal=Math.sin(t*19)*.045*demo*seg(u,.5,.65);
+    const mount=ease(seg(u,.04,.22))*(1-ease(seg(u,.86,.99))),demo=mount;
+    setBike(1.55,.78,-.28,lerp(.30,.12,mount)+Math.sin(t*7.3)*.018*demo,4.5,lerp(.5,-.9,mount));
+    const pegal=(Math.sin(t*19)*.045+Math.sin(t*2.6)*.03)*demo*seg(u,.35,.55);
     const sp=seatPos(bike,-.50,-.28);
     setActor(bimo,lerp(1.38,sp.x,mount),lerp(1.42,sp.z,mount),
-      lerp(.95,Math.PI/2-.28,mount),Math.sin(mount*Math.PI)*.07,pegal);
+      lerp(.95,Math.PI/2-.28,mount),Math.sin(mount*Math.PI)*.07+Math.sin(t*2.6)*.012*demo,pegal);
     applyPose(bimo,blendPose({...POSE.stand,headYaw:-.3,headPitch:.08},
-      {...POSE.ride,headYaw:.30,headPitch:-.10},mount));
+      {...POSE.ride,headYaw:.30+Math.sin(t*2.6)*.16*demo,headPitch:-.10+Math.sin(t*3.4)*.08*demo,spine:.10+Math.sin(t*2.6+1.1)*.045*demo,chest:.24+Math.sin(t*2.6)*.075*demo,chestYaw:Math.sin(t*2.6-.7)*.09*demo,thighL:-1.22+Math.sin(t*2.6)*.035*demo,thighR:-1.22-Math.sin(t*2.6)*.035*demo,shinL:1.10+Math.max(0,Math.sin(t*5.2))*.035*demo,shinR:1.10+Math.max(0,-Math.sin(t*5.2))*.035*demo},mount));
     solveArm(bimo,'R',gripTarget(gripAnchors.R,bike,'handlebar'),'bimoGripR');
-    if(mount>.25)solveArm(bimo,'L',gripTarget(gripAnchors.L,bike,'handlebar',mount),'bimoGripL');
-    setActor(nadia,.02,2.80,.30);
-    applyPose(nadia,{...POSE.stand,headYaw:.25,headPitch:Math.sin(t*19+1)*.03*demo});
-    setPhone(.10,1.34,3.06,.35,-.05);
+    if(mount>.72)solveArm(bimo,'L',gripTarget(gripAnchors.L,bike,'handlebar',1),'bimoGripL');
+    setActor(nadia,.02,2.62,.30);
+    applyPose(nadia,{...POSE.stand,headYaw:.25+Math.sin(t*1.8)*.07,headPitch:Math.sin(t*19+1)*.03*demo,chest:.05+Math.sin(t*2.1)*.025});
+    setPhone(.16,1.50,3.18,.35,-.05);
     const pt=phoneTargets();solveArm(nadia,'L',pt.L,'nadiaPhoneL');solveArm(nadia,'R',pt.R,'nadiaPhoneR');
     rudi.root.position.set(2.24,0,2.02);rudi.root.rotation.set(0,-.82,0);
     rudiPose({point:seg(u,.05,.2),headYaw:.22,torsoYaw:-.10,mouth:rudiLips(t),t});
@@ -89745,7 +89747,7 @@ window.setTime=function(tRaw){
   else if(shot===6){
     // halaman bengkel: dorong masuk (spanduk gag), ukur, turun stang, spion, peredam
     const push=easeIO(seg(u,0,.20));
-    const bx=lerp(1.55,-.25,push),bz=lerp(.78,-2.55,push),byaw=lerp(-.28,-.15,push);
+    const bx=lerp(1.35,-.25,push),bz=lerp(.35,-2.55,push),byaw=lerp(-.20,-.15,push);
     const barF=seg(u,.40,.58),mirF=seg(u,.60,.74),perF=seg(u,.78,.92);
     setBike(bx,bz,byaw,lerp(.3,.08,push),4.5+push*5,lerp(.5,.5,0));
     setFix(barF,mirF,perF);
@@ -89753,25 +89755,25 @@ window.setTime=function(tRaw){
     // Bimo dorong -> berdiri samping motor
     const side=V(Math.sin(byaw),0,Math.cos(byaw)); // sisi kamera motor
     const pushPos=V(bx,bz,0); // x,z di .x/.y sementara
-    const bPushX=bx+side.x*.52-.25,bPushZ=bz+side.z*.52;
-    const bBack=ease(seg(u,.74,.84));const bStand={x:lerp(-1.02,-1.62,bBack),z:lerp(-2.15,-1.72,bBack)};
+    const bPushX=bx+side.x*.60-.38,bPushZ=bz+side.z*.60;
+    const bBack=ease(seg(u,.74,.84));const bStand={x:lerp(-.95,-1.88,bBack),z:lerp(-1.95,-2.88,bBack)};
     const bF=ease(seg(u,.20,.30));
     const duck=Math.exp(-Math.pow((u-.155)/.035,2));
     setActor(bimo,lerp(bPushX,bStand.x,bF),lerp(bPushZ,bStand.z,bF),
       lerp(Math.PI/2+byaw,.72,bF),push<1?Math.abs(Math.cos(t*6.4))*.03:0);
-    const bPose=push<1&&bF<.5?walkPose(t*6.4):{...POSE.stand,headYaw:-.35,headPitch:.06};
+    const bPose=push<1&&bF<.5?{...walkPose(t*6.4,.42),chest:.08,spine:.04,headPitch:-.04,headYaw:-.28}:{...POSE.stand,headYaw:-.35,headPitch:.06};
     bPose.headPitch=(bPose.headPitch||0)+duck*.55;bPose.chest=(bPose.chest||0)+duck*.3;
     applyPose(bimo,bPose);
-    if(bF<.7){const S=boneWorld(bimo,'UpperArmR'),near=['L','R'].map(k=>gripAnchors[k]).sort((a,b)=>a.getWorldPosition(new T.Vector3()).distanceTo(S)-b.getWorldPosition(new T.Vector3()).distanceTo(S))[0];solveArm(bimo,'R',gripTarget(near,bike,'handlebar',1-bF),'bimoGripR');}
-    if(0)solveArm(bimo,'L',pointTarget(
-      bike.localToWorld(V(-.62,.86,.14)),V(0,0,-1).transformDirection(bike.matrixWorld),
+    if(bF<.7){const S=boneWorld(bimo,'UpperArmR'),near=['L','R'].map(k=>gripAnchors[k]).sort((a,b)=>a.getWorldPosition(new T.Vector3()).distanceTo(S)-b.getWorldPosition(new T.Vector3()).distanceTo(S))[0];solveArm(bimo,'R',gripTarget(near,bike,'handlebar',1),'bimoGripR');}
+    if(bF<.7)solveArm(bimo,'L',pointTarget(
+      bike.localToWorld(V(-.58,.92,.20)),V(0,0,-1).transformDirection(bike.matrixWorld),
       V(1,0,0).transformDirection(bike.matrixWorld),'palm',.015,1),'bimoSeat');
     // Nadia ikut ke halaman, ngerekam; tripod disiapkan
     const nF=easeIO(seg(u,0,.24));
-    setActor(nadia,lerp(.02,.88,nF),lerp(2.80,-1.40,nF),lerp(.3,-.35,nF),
+    setActor(nadia,lerp(.02,1.98,nF),lerp(2.62,-.05,nF),lerp(.3,-.55,nF),
       nF<1?Math.abs(Math.cos(t*6.8))*.03:0);
-    applyPose(nadia,nF<1?walkPose(t*6.8):{...POSE.stand,headYaw:-.3});
-    setPhone(lerp(.10,.79,nF),1.36,lerp(3.06,-1.16,nF),lerp(.35,-.30,nF),-.05);
+    applyPose(nadia,nF<1?walkPose(t*6.8,.6):{...POSE.stand,headYaw:-.3});
+    setPhone(lerp(.16,1.84,nF),1.48,lerp(3.18,.22,nF),lerp(.35,-.55,nF),-.05);
     const pt=phoneTargets();solveArm(nadia,'L',pt.L,'nadiaPhoneL');solveArm(nadia,'R',pt.R,'nadiaPhoneR');
     tripod.visible=u>.25;tripod.position.set(1.95,0,-.75);tripod.rotation.y=.4;
     // Bang Udin keluar bengkel -> ukur -> benerin
@@ -89780,11 +89782,11 @@ window.setTime=function(tRaw){
     const uEx=ease(seg(u,.74,.84));
     const wF=seg(u,.38,.45)*(1-seg(u,.57,.64)); // maju ke clamp pas kunci pas
     const mF=seg(u,.58,.65)*(1-seg(u,.76,.83)); // geser kiri pas spion biar tangan kebaca
-    setActor(udin,lerp(lerp(lerp(lerp(-3.0,-.35,uF),.03,wF),-.30,mF),-1.20,uEx),
-      lerp(lerp(lerp(lerp(-3.9,-1.90,uF),-2.08,wF),-1.90,mF),-2.25,uEx),
-      lerp(lerp(.4,1.18,uF),.55,uEx),
+    setActor(udin,lerp(lerp(lerp(lerp(-3.0,-.25,uF),-.35,wF),-.70,mF),-1.18,uEx),
+      lerp(lerp(lerp(lerp(-3.9,-1.88,uF),-1.92,wF),-1.94,mF),-2.24,uEx),
+      lerp(lerp(lerp(lerp(.4,1.05,uF),1.15,wF),1.00,mF),1.25,uEx),
       (uF<1?Math.abs(Math.cos(t*5.8))*.03:0)-.46*ease(crouchF));
-    let uPose=uF<1?walkPose(t*5.8):{...POSE.stand,headYaw:.30,headPitch:.05,
+    let uPose=uF<1?walkPose(t*5.8):{...POSE.stand,headYaw:-.38+Math.sin(t*1.6)*.05,headPitch:.08,chest:.16,spine:.08,
       armFwdR:.8,armDownR:.7,armFwdL:.7,armDownL:.8};
     uPose=blendPose(uPose,{...POSE.crouch,headYaw:.35},ease(crouchF));
     applyPose(udin,uPose);
@@ -89798,13 +89800,14 @@ window.setTime=function(tRaw){
     if(u>=.26&&u<.40){ // ukur: meteran bahu Bimo -> grip, casing di telapak kanan
       meterCase.visible=true;tape.visible=true;
       const shoulder=boneWorld(bimo,'UpperArmR');
-      meterCase.position.copy(gpR).add(V(.015,-.025,.105));
+      const shP=shoulder.clone().add(V(-.04,-.02,.12));
+      meterCase.position.copy(gpR).add(V(.02,-.03,.10));
       meterCase.rotation.set(0,.30,.08);
-      setTape(gpR.clone(),shoulder.clone()); // ujung tape nempel grip + bahu
-      solveArm(udin,'L',tankPalm(),'udinTank');
+      setTape(meterCase.position.clone(),shP); // tape grip -> bahu Bimo
       solveArm(udin,'R',pointTarget(meterCase.position.clone(),UP,V(.30,0,1),'meter',.027,1,
         {wristAlign:.55}),'udinMeter');
-      pills=[{txt:'ukur: sejajar bahu',pos:[gpR.x,gpR.y+.42,gpR.z],hot:true}];
+      solveArm(udin,'L',tankPalm(),'udinTank');
+      pills=[{txt:'ukur: sejajar bahu',pos:[gpR.x-.72,gpR.y+.02,gpR.z+.55],hot:true,scale:.9}];
     }else if(u>=.40&&u<.60){ // kunci pas: ring di baut clamp, jari melingkari gagang
       wrench.visible=true;
       const ang=Math.sin(t*5.2)*.55-.35;
@@ -89814,45 +89817,49 @@ window.setTime=function(tRaw){
       wrench.updateMatrixWorld(true);
       const handleC=wrench.localToWorld(V(-.045,0,0));
       const handleAxis=V(1,0,0).transformDirection(wrench.matrixWorld);
-      solveArm(udin,'R',pointTarget(handleC,handleAxis,FWD_CAM,'wrench',.017,1,
+      solveArm(udin,'L',pointTarget(handleC,handleAxis,FWD_CAM,'wrench',.017,1,
         {wristAlign:.55}),'udinWrench');
-      solveArm(udin,'L',pointTarget(clampW.clone().add(V(-.04,-.03,.10)),V(0,0,1),FWD_CAM,'palm',.02),'udinBarStab'); // stabilisasi stang pas kunci pas
-      pills=[{txt:'stang diturunin',pos:[gpR.x,gpR.y+.40,gpR.z],hot:true}];
+      udin.ik.R.poseFingers('relax'); // tangan kanan rileks, kiri kunci pas
+      pills=[{txt:'stang diturunin',pos:[gpR.x-.78,gpR.y-.02,gpR.z+.55],hot:true,scale:.9}];
     }else if(u>=.60&&u<.78){ // pasang spion: jari melingkari tangkai, bukan kaca
       const mirW=mirrorProperR.getWorldPosition(new T.Vector3());
       mirrorProperR.updateMatrixWorld(true);
       const stemC=mirrorProperR.localToWorld(V(.004,-.038,-.008));
       const stemAxis=V(-.045,.195,.075).transformDirection(mirrorProperR.matrixWorld);
-      solveArm(udin,'L',pointTarget(stemC,stemAxis,V(.35,0,1),'mirror',.011,1,
+      solveArm(udin,'R',pointTarget(stemC,stemAxis,V(.35,0,1),'mirror',.011,1,
         {palmGap:.004}),'udinMirror');
-      solveArm(udin,'R',gripTarget(gripAnchors.R,bike,'handlebar'),'udinGripR');
-      pills=[{txt:'spion dua',pos:[mirW.x,mirW.y+.34,mirW.z],hot:true}];
+      solveArm(udin,'L',pointTarget(mirW.clone().add(V(.03,-.05,.10)),V(0,0,1),FWD_CAM,'palm',.018,1,{wristAlign:.35}),'udinMirrorStab');
+      pills=[{txt:'spion dua',pos:[mirW.x-.62,mirW.y+.08,mirW.z+.5],hot:true,scale:.9}];
     }else if(u>=.78){ // peredam knalpot: genggam bodi insert, telapak lain di pipa
       const tipW=bike.localToWorld(V(-1.0,.47,.19));
       const exhAxis=V(-1,.24,0).transformDirection(bike.matrixWorld);
-      solveArm(udin,'R',pointTarget(tipW.clone().add(V(-.01,.03,.07)),exhAxis,V(0,0,1),'meter',.034,1,
+      solveArm(udin,'L',pointTarget(tipW.clone().add(V(-.01,.03,.07)),exhAxis,V(0,0,1),'meter',.034,1,
         {}),'udinPeredam');
-      solveArm(udin,'L',pointTarget(bike.localToWorld(V(-.74,.46,.22)),
+      solveArm(udin,'R',pointTarget(bike.localToWorld(V(-.74,.46,.22)),
         V(1,0,0).transformDirection(bike.matrixWorld),V(0,-.3,1),'palm',.03),'udinExhaust');
-      pills=[{txt:'peredam knalpot',pos:[tipW.x,tipW.y+.42,tipW.z],hot:true}];
+      pills=[{txt:'peredam knalpot',pos:[tipW.x-.18,tipW.y+.34,tipW.z+.55],hot:true,scale:.9}];
     }
-    if(duck>.45)pills=[{txt:'hampir nyangkut!',pos:[bx,2.16,bz],hot:true}];
+    if(duck>.45)pills=[{txt:'hampir nyangkut!',pos:[bx-.65,1.82,bz+.4],hot:true}];
     rudi.root.position.set(3.4,0,-3.2);rudi.root.rotation.set(0,-.5,0);
     rudiPose({headYaw:.2,mouth:0,t});
     const camF=ease(seg(u,.24,.45));
-    let camPos=mix3([.30,1.85,6.4],[-.10,1.66,4.9],camF);
-    let camLook=mix3([-.05,1.05,-2.1],[-.30,.98,-2.40],camF);
+    let camPos=mix3([.30,1.85,6.4],[1.02,1.60,6.05],camF);
+    let camLook=mix3([-.05,1.05,-2.1],[-.38,.96,-2.38],camF);
     const bump=(a,b,c,d)=>ease(seg(u,a,b))*(1-ease(seg(u,c,d)));
     const mz=bump(.25,.31,.38,.44); // CU meteran kontak bahu-stang
     if(mz>0){const sh=boneWorld(bimo,'UpperArmR');
       const mid=gpR.clone().add(sh).multiplyScalar(.5);
-      camPos=mix3(camPos,[mid.x+.95,mid.y+.34,mid.z+3.55],mz);
+      camPos=mix3(camPos,[mid.x+1.18,mid.y+.16,mid.z+4.65],mz);
       camLook=mix3(camLook,[mid.x,mid.y,mid.z],mz);}
+    const wz=bump(.42,.48,.55,.61); // CU kunci pas nurunin stang
+    if(wz>0){camPos=mix3(camPos,[clampW.x+1.28,clampW.y+.16,clampW.z+4.45],wz);camLook=mix3(camLook,[clampW.x-.18,clampW.y-.04,clampW.z],wz);}
     const spz=bump(.59,.65,.76,.82); // CU pasang spion dua
     if(spz>0){const mw=mirrorProperR.getWorldPosition(new T.Vector3());
-      camPos=mix3(camPos,[mw.x+.85,mw.y+.30,mw.z+3.35],spz);
+      camPos=mix3(camPos,[mw.x+1.22,mw.y+.20,mw.z+3.85],spz);
       camLook=mix3(camLook,[mw.x-.08,mw.y-.06,mw.z],spz);}
-    if(window.__banner)window.__banner.visible=mz<.25&&spz<.25;
+    const pz=bump(.78,.84,.94,1); // CU peredam kontak tangan-part
+    if(pz>0){const tw=bike.localToWorld(V(-1.0,.47,.19));camPos=mix3(camPos,[tw.x+1.05,tw.y+.42,tw.z+3.35],pz);camLook=mix3(camLook,[tw.x-.08,tw.y+.02,tw.z],pz);}
+    if(window.__banner)window.__banner.visible=mz<.25&&wz<.25&&spz<.25&&pz<.25;
     camAt(camPos,camLook,43);
     badge=u<.24?'KE BENGKEL DULU':'GAYA TETAP, NYUSAHIN DIBUANG';
   }
@@ -89879,12 +89886,12 @@ window.setTime=function(tRaw){
     solveArm(bimo,'R',gripTarget(gripAnchors.R,bike,'throttle'),'bimoGripR');
     setActor(nadia,-.92,-.72,.30); // sisi kamera, utuh di frame
     const thumb=seg(u,.45,.6);
-    applyPose(nadia,{...POSE.stand,headYaw:-.35,armFwdR:lerp(.7,1.25,thumb),
+    applyPose(nadia,{...POSE.stand,headYaw:-.35+Math.sin(t*2.0)*.06,chest:.06+Math.sin(t*2.4)*.03,armFwdR:lerp(.7,1.25,thumb),
       armDownR:lerp(.8,.25,thumb),elbowR:lerp(.5,.12,thumb)});
-    setPhone(-.84,1.36,-.47,.30,-.05);
+    setPhone(-.80,1.50,-.40,.30,-.05);
     solveArm(nadia,'L',phoneTargets().L,'nadiaPhoneL');
     if(thumb<.5)solveArm(nadia,'R',phoneTargets().R,'nadiaPhoneR',);
-    else solveArm(nadia,'R',pointTarget(V(-1.02,1.52,-.34),UP,FWD_CAM,'thumbup',.02,1),'nadiaThumb');
+    else solveArm(nadia,'R',pointTarget(V(-1.06,1.42,-.38),UP,FWD_CAM,'thumbup',.02,1),'nadiaThumb');
     tripod.visible=true;tripod.position.set(1.95,0,-.75);tripod.rotation.y=.4;
     setActor(udin,-1.85,-2.75,.55);
     applyPose(udin,{...POSE.stand,headYaw:.35,armFwdL:.75,armDownL:.55,elbowL:1.15,
@@ -89905,30 +89912,30 @@ window.setTime=function(tRaw){
     setBike(.05,-2.05,-.32,.18,22,.5);
     const sp=seatPos(bike,-.50,-.32);
     setActor(bimo,sp.x,sp.z,Math.PI/2-.32,.015);
-    applyPose(bimo,{...POSE.ride,chest:.12,headYaw:.42,headPitch:-.05});
+    applyPose(bimo,{...POSE.ride,chest:.12+Math.sin(t*2.0)*.025,headYaw:.42+Math.sin(t*1.5)*.06,headPitch:-.05+Math.sin(t*1.9)*.03});
     solveArm(bimo,'L',gripTarget(gripAnchors.L,bike,'handlebar'),'bimoGripL');
     solveArm(bimo,'R',gripTarget(gripAnchors.R,bike,'throttle'),'bimoGripR');
     // Nadia: HP di tripod, punchline gestur dua tangan
     tripod.visible=true;tripod.position.set(1.80,0,-.95);tripod.rotation.y=-.5;
-    setPhone(1.80,.281+.10,-.95,-.5,0);
+    setPhone(1.80,1.06,-.95,-.5,0); // HP di tripod setinggi dada
     setActor(nadia,1.16,-1.82,-.30);
-    const gest=Math.sin(clamp(seg(t,L.l8.start,L.l8.end),0,1)*Math.PI);
-    applyPose(nadia,{...POSE.stand,headYaw:-.38,headPitch:-.03,
-      armFwdL:lerp(.15,1.0,gest),armDownL:lerp(1.1,.45,gest),elbowL:lerp(.3,.25,gest),
-      armFwdR:lerp(.15,1.05,gest),armDownR:lerp(1.1,.40,gest),elbowR:lerp(.3,.2,gest)});
+    const gest=(Math.sin(clamp(seg(t,L.l8.start,L.l8.end),0,1)*Math.PI)*.72+seg(t,67.15,67.95)*(1-seg(t,74.15,74.95))*.62)*(.88+.12*Math.sin(t*3.2));
+    applyPose(nadia,{...POSE.stand,headYaw:-.38+Math.sin(t*2.1)*.07,headPitch:-.03+Math.sin(t*2.6)*.04,chest:.07+Math.sin(t*2.3)*.03,
+      armFwdL:lerp(.08,.72,gest),armDownL:lerp(1.14,.72,gest),elbowL:lerp(.28,.38,gest),
+      armFwdR:lerp(.08,.72,gest),armDownR:lerp(1.14,.72,gest),elbowR:lerp(.28,.38,gest)});
     if(gest>.08){ // gestur dua telapak terbuka ke kamera, jari rapat ke atas
-      const gy=lerp(1.02,1.34,gest);
-      solveArm(nadia,'L',pointTarget(V(1.34,gy,-1.43),LEFT,UP,'openPalm',.015,1,
-        {}),'nadiaPalmL');
-      solveArm(nadia,'R',pointTarget(V(.80,gy,-1.62),LEFT,UP,'openPalm',.015,1,
-        {}),'nadiaPalmR');
+      const gy=lerp(.88,1.06,gest)+Math.sin(t*3.2)*.018*gest;
+      solveArm(nadia,'L',pointTarget(V(1.38+.14*gest,gy,-1.56+.28*gest),LEFT,UP,'openPalm',.015,1,
+        {elbowDown:true,kDown:2.6}),'nadiaPalmL');
+      solveArm(nadia,'R',pointTarget(V(.94-.12*gest,gy,-1.58+.30*gest),LEFT,UP,'openPalm',.015,1,
+        {elbowDown:true,kDown:2.6}),'nadiaPalmR');
     }
     // Bang Udin ke kamera: lipat tangan -> tunjuk kamera di l9
     setActor(udin,-1.06,-1.85,.30);
     const pointF=ease(seg(t,L.l9.start+.4,L.l9.start+1.2));
-    applyPose(udin,{...POSE.stand,headYaw:-.22,headPitch:-.02,
-      armFwdL:.75,armDownL:.55,elbowL:1.15,
-      armFwdR:lerp(.75,1.45,pointF),armDownR:lerp(.55,.30,pointF),elbowR:lerp(1.15,.08,pointF)});
+    applyPose(udin,{...POSE.stand,headYaw:-.22+Math.sin(t*1.7)*.05,headPitch:-.02,chest:.06+Math.sin(t*2.0)*.025,
+      armFwdL:.55,armDownL:.80,elbowL:1.05,
+      armFwdR:lerp(.55,1.35,pointF),armDownR:lerp(.80,.38,pointF),elbowR:lerp(1.05,.15,pointF)});
     if(pointF>.05){
       const hp=boneWorld(udin,'Head');
       solveArm(udin,'R',pointTarget(hp.clone().add(V(-.04,-.30,.47)),UP,FWD_CAM,'point',.015,pointF),'udinPoint');
@@ -89942,9 +89949,9 @@ window.setTime=function(tRaw){
     camAt(mix3([.05,1.68,4.9],[.02,1.74,5.15],ease(seg(u,0,.72))),[.02,1.02,-1.95],44); // trio besar, kamera berhenti = tahan akhir
     if(t>=L.l9.start-.2){
       big='STANG TINGGI:<div class="small">GAYA atau NYUSAHIN?</div>';
-      bigScale=back(seg(t,L.l9.start-.2,L.l9.start+.5))*.72;
-      pills=[{txt:'TIM GAYA',pos:[-.82,1.98,-1.85],hot:true},
-             {txt:'TIM FUNGSI',pos:[.88,1.98,-1.85],hot:true}];
+      bigScale=back(seg(t,L.l9.start-.2,L.l9.start+.5))*.47;
+      pills=[{txt:'TIM GAYA',pos:[-.82,1.86,-1.70],hot:true},
+             {txt:'TIM FUNGSI',pos:[.88,1.86,-1.70],hot:true}];
     }else badge='MASIH KEREN. LEBIH NURUT.';
   }
 
@@ -90016,7 +90023,7 @@ window.setTime(0);
 <script>
 (function(){
   if(new URLSearchParams(location.search).get('clean')==='1'||new URLSearchParams(location.search).get('render')==='1')document.body.classList.add('clean');
-  var playing=false,t0=performance.now(),offset=0,dur=75.042;var audio=document.getElementById('aud');
+  var playing=false,t0=performance.now(),offset=0,dur=1801/24;var audio=document.getElementById('aud');
   var play=document.getElementById('play'),scrub=document.getElementById('scrub'),time=document.getElementById('time');
   function cur(){if(audio&&!audio.paused)return Math.min(dur,audio.currentTime);return playing?((offset+(performance.now()-t0)/1000)%dur):offset;}
   function frame(){
