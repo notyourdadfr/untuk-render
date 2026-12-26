@@ -1,5 +1,5 @@
 {
-  "id": "affiliate-kunyuk-cuci-muka-001",
+  "id": "affiliate-kunyuk-cuci-muka-002",
   "scene": "affiliate-kunyuk-cuci-muka",
   "duration": 72.291667,
   "fps": 24,
@@ -7,7 +7,14 @@
   "mode": "auto",
   "shards": 12,
   "strict": false,
-  "keys": [0, 360, 720, 1080, 1296, 1600],
+  "keys": [
+    0,
+    360,
+    720,
+    1080,
+    1296,
+    1600
+  ],
   "caption": "Muka cemong habis bongkar karbu, tetap sok ganteng 😭\n\nKunyuk cuci muka pakai Barber Daily Exfo-Pore: beads aktif succinic acid, eksfoliasi lembut tanpa scrub, gentle & low pH, buat semua jenis kulit.\n\nMotor kinclong, muka jangan kalah. Keranjangnya di bawah 👇\n\n#barberdaily #facewash #skincarecowok #motorcustom #bengkelbudgetnapas",
   "pin": "PIN 👇\nTim cuci muka habis bongkar motor, atau tim biarin cemong sampai rumah? 😭\nYang dipakai Kunyuk ada di keranjang ya."
 }
